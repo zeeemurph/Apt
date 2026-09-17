@@ -64,7 +64,8 @@ body {
 }
 
 .btn-outline {
-  background: none;
+  background: #e9d1d1;
+  color: rgb(46, 36, 36,);
   border: 1px solid #1a1a1a;
   padding: 0.5rem 1.2rem;
   border-radius: 6px;
