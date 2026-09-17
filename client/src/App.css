@@ -6,7 +6,7 @@
 
 body {
   font-family: system-ui, -apple-system, sans-serif;
-  color: #1a1a1a;
+  color: #e9dcdc;
 }
 
 .navbar {
@@ -50,8 +50,8 @@ body {
 }
 
 .btn-primary {
-  background: #1a1a1a;
-  color: white;
+  background: #e9d1d1;
+  color: rgb(46, 36, 36);
   border: none;
   padding: 0.9rem 2rem;
   font-size: 1rem;
