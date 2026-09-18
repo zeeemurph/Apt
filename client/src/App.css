@@ -2,11 +2,12 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  background-color: #ffffff;
 }
 
 body {
   font-family: system-ui, -apple-system, sans-serif;
-  color: #e9dcdc;
+  color: #14478a;
 }
 
 .navbar {
@@ -30,7 +31,7 @@ body {
 
 .navbar-links a {
   text-decoration: none;
-  color: #333;
+  color: #14478a;
 }
 
 .hero {
@@ -41,16 +42,17 @@ body {
 .hero h1 {
   font-size: 3rem;
   margin-bottom: 1rem;
+  color:#14478a
 }
 
 .hero p {
   font-size: 1.2rem;
-  color: #555;
+  color: #14478a;
   margin-bottom: 2rem;
 }
 
 .btn-primary {
-  background: #e9d1d1;
+  background: #14478a;
   color: rgb(46, 36, 36);
   border: none;
   padding: 0.9rem 2rem;
@@ -64,7 +66,7 @@ body {
 }
 
 .btn-outline {
-  background: #e9d1d1;
+  background: #14478a;
   color: rgb(46, 36, 36,);
   border: 1px solid #1a1a1a;
   padding: 0.5rem 1.2rem;
@@ -72,25 +74,9 @@ body {
   cursor: pointer;
 }
 
-.features {
-  display: flex;
-  justify-content: center;
-  gap: 2rem;
-  padding: 4rem 2rem;
-  flex-wrap: wrap;
-}
-
-.feature-card {
-  border: 1px solid #eee;
-  border-radius: 8px;
-  padding: 2rem;
-  max-width: 280px;
-  text-align: center;
-}
-
 .footer {
   text-align: center;
   padding: 2rem;
   border-top: 1px solid #eee;
-  color: #777;
+  color: #14478a;
 }

@@ -1,11 +1,11 @@
 function Navbar() {
   return (
     <nav className="navbar">
-      <div className="navbar-logo">NittanyLeasing</div>
+      <div className="navbar-logo">Nittany Leasing</div>
       <div className="navbar-links">
-        <a>Features</a>
-        <a>Contact</a>
-        <button className="btn-outline">Sign In</button>
+        <a>Manage</a>
+        <a>Info</a>
+        <a>Sign In</a>
       </div>
     </nav>
   )
