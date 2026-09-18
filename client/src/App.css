@@ -32,6 +32,7 @@ body {
 .navbar-links a {
   text-decoration: none;
   color: #14478a;
+  cursor: pointer;
 }
 
 .hero {
@@ -53,7 +54,7 @@ body {
 
 .btn-primary {
   background: #14478a;
-  color: rgb(46, 36, 36);
+  color: #ffffff;
   border: none;
   padding: 0.9rem 2rem;
   font-size: 1rem;
