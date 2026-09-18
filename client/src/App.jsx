@@ -1,7 +1,8 @@
 import { Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
-import Hero from './components/Hero'
-import Features from './components/Features'
+import Landing from './pages/Landing.jsx'
+import Login from './pages/Login.jsx'
+import Browse from './pages/Browse.jsx'
 import './App.css'
 
 function App() {
@@ -13,8 +14,6 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/browse" element={<Browse />} />
       </Routes>
-      <Hero />
-      <Features />
     </div>
   )
 }
