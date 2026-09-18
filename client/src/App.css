@@ -31,7 +31,21 @@ body {
 
 .navbar-links a {
   text-decoration: none;
-  color: #14478a;
+  color: #000000;
+  cursor: pointer;
+}
+
+.linkButton {
+  font-family: system-ui, -apple-system, sans-serif;
+  align-items: center;
+  text-decoration: none;
+  font-weight: 500;
+  background: #14478a;
+  color: #ffffff;
+  border: none;
+  padding: 0.3rem 1rem;
+  font-size: 0.9rem;
+  border-radius: 12px;
   cursor: pointer;
 }
 
@@ -48,8 +62,10 @@ body {
 
 .hero p {
   font-size: 1.2rem;
-  color: #14478a;
-  margin-bottom: 2rem;
+  color: #000000;
+  margin-bottom: 1rem;
+  margin-top: 1.5rem;
+  font-weight: 600;
 }
 
 .btn-primary {

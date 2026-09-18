@@ -5,7 +5,7 @@ function Navbar() {
       <div className="navbar-links">
         <a>Manage</a>
         <a>Info</a>
-        <a>Sign In</a>
+        <button className="linkButton">Sign In</button>
       </div>
     </nav>
   )
