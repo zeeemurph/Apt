@@ -97,3 +97,26 @@ body {
   border-top: 1px solid #eee;
   color: #14478a;
 }
+.search-bar {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 600px;
+  margin: 0 auto 4rem;
+  padding: 0 1rem;
+}
+
+.search-bar-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  font-size: 1rem;
+  color: #000000;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.search-bar-input:focus {
+  outline: none;
+  border-color: #14478a;
+  box-shadow: 0 0 0 2px rgba(20, 71, 138, 0.2);
+}
