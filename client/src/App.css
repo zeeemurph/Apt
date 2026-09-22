@@ -160,6 +160,7 @@ body {
 .auth-form input:not([type='radio']) {
   padding: 0.7rem 1rem;
   font-size: 1rem;
+  color:#000000;
   border: 1px solid #ccc;
   border-radius: 6px;
 }

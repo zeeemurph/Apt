@@ -13,7 +13,6 @@ function Navbar() {
         <a>Info</a>
         {user ? (
           <>
-            <span className="navbar-user">Hi, {user.name}</span>
             <button className="linkButton" onClick={logout}>Sign Out</button>
           </>
         ) : (
