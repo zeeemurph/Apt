@@ -120,3 +120,96 @@ body {
   border-color: #14478a;
   box-shadow: 0 0 0 2px rgba(20, 71, 138, 0.2);
 }
+
+.navbar-logo {
+  text-decoration: none;
+  color: #14478a;
+}
+
+.navbar-user {
+  color: #000000;
+}
+
+.auth {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 4rem 1rem;
+}
+
+.auth h1 {
+  font-size: 2rem;
+  color: #14478a;
+  margin-bottom: 2rem;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  text-align: left;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-weight: 600;
+  color: #000000;
+}
+
+.auth-form input:not([type='radio']) {
+  padding: 0.7rem 1rem;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.auth-form input:focus {
+  outline: none;
+  border-color: #14478a;
+  box-shadow: 0 0 0 2px rgba(20, 71, 138, 0.2);
+}
+
+.auth-role {
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.auth-role legend {
+  font-weight: 600;
+  color: #000000;
+  margin-bottom: 0.4rem;
+}
+
+.auth-form .auth-role label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+.auth-error {
+  color: #b00020;
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth-switch {
+  margin-top: 1.5rem;
+  color: #000000;
+}
+
+.auth-switch-button {
+  background: none;
+  border: none;
+  color: #14478a;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

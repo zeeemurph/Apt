@@ -1,11 +1,24 @@
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/auth.js'
+
 function Navbar() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
   return (
     <nav className="navbar">
-      <div className="navbar-logo">Nittany Leasing</div>
+      <Link to="/" className="navbar-logo">Nittany Leasing</Link>
       <div className="navbar-links">
         <a>Manage</a>
         <a>Info</a>
-        <button className="linkButton">Sign In</button>
+        {user ? (
+          <>
+            <span className="navbar-user">Hi, {user.name}</span>
+            <button className="linkButton" onClick={logout}>Sign Out</button>
+          </>
+        ) : (
+          <button className="linkButton" onClick={() => navigate('/login')}>Sign In</button>
+        )}
       </div>
     </nav>
   )
