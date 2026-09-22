@@ -11,7 +11,7 @@ function Navbar() {
       <Link to="/" className="navbar-logo">Nittany Leasing</Link>
       <div className="navbar-links">
         <a>Manage</a>
-        <a>Info</a>
+        <a>Help</a>
         {user ? (
           <Link to="/profile" className="profile-icon" aria-label="Profile" title="Profile">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
