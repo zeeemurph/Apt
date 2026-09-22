@@ -99,7 +99,7 @@ body {
 }
 .search-bar {
   display: flex;
-  gap: 0.5rem;
+  gap: 1rem;
   max-width: 600px;
   margin: 0 auto 4rem;
   padding: 0 1rem;

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-function SearchBar({ placeholder = 'Search by address, building, or neighborhood' }) {
+function SearchBar({ placeholder = 'Search' }) {
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
 
