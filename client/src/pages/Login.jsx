@@ -4,7 +4,7 @@ import { useAuth } from '../context/auth.js'
 
 function Login() {
   const [mode, setMode] = useState('login')
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'sublessee' })
+  const [form, setForm] = useState({ name: '', userName: '', password: '', role: 'sublessee' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
@@ -28,7 +28,7 @@ function Login() {
 
     const body = isSignup
       ? form
-      : { email: form.email, password: form.password }
+      : { userName: form.userName, password: form.password }
 
     try {
       const res = await fetch(`/api/auth/${mode}`, {
@@ -63,8 +63,8 @@ function Login() {
         )}
 
         <label>
-          Email
-          <input type="email" name="email" value={form.email} onChange={handleChange} required />
+          Username
+          <input name="userName" value={form.userName} onChange={handleChange} autoComplete="username" required />
         </label>
 
         <label>
