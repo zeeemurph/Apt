@@ -7,10 +7,15 @@ const userFields = {
   password: { type: String, required: true, select: false },
 };
 
-// Subleasers also have a "collection" field holding their properties. It is left out of
-// the schema because "collection" is a reserved name in mongoose; it is still kept in the
-// database untouched.
-const subleaserSchema = new mongoose.Schema(userFields, { versionKey: false });
+// Subleasers also keep a list of their properties: the ids of their documents in the
+// Apartments collection. New subleasers start with an empty list.
+const subleaserSchema = new mongoose.Schema(
+  {
+    ...userFields,
+    properties: { type: [mongoose.Schema.Types.ObjectId], ref: 'Apartment', default: [] },
+  },
+  { versionKey: false }
+);
 const sublesseeSchema = new mongoose.Schema(userFields, { versionKey: false });
 
 // Users live in the "Users" database, separate from the default one in MONGODB_URI

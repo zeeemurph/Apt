@@ -1,0 +1,88 @@
+.navbar-links .profile-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #14478a;
+  color: #ffffff;
+}
+
+.profile-icon svg {
+  background: transparent;
+}
+
+.navbar-links .profile-icon:hover {
+  background: #333;
+}
+
+.profile {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 4rem 1rem;
+  text-align: left;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 2.5rem;
+}
+
+.profile-avatar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #14478a;
+  color: #ffffff;
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.profile h1 {
+  font-size: 2rem;
+  color: #14478a;
+  margin: 0;
+}
+
+.profile-meta {
+  color: #555555;
+}
+
+.profile-properties {
+  margin-bottom: 2.5rem;
+}
+
+.profile-properties h2 {
+  color: #000000;
+  margin-bottom: 1rem;
+}
+
+.profile-empty {
+  color: #555555;
+}
+
+.property-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.property-card {
+  padding: 1rem;
+  border: 1px solid #e5e4e7;
+  border-radius: 8px;
+  color: #000000;
+}
+
+.profile-error {
+  color: #b00020;
+  margin-bottom: 1.5rem;
+}
