@@ -18,7 +18,7 @@
 }
 
 .profile {
-  max-width: 600px;
+  max-width: 900px;
   margin: 0 auto;
   padding: 4rem 1rem;
   text-align: left;
@@ -59,27 +59,21 @@
   margin-bottom: 2.5rem;
 }
 
+.profile-properties-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
 .profile-properties h2 {
   color: #000000;
-  margin-bottom: 1rem;
+  margin: 0;
 }
 
 .profile-empty {
   color: #555555;
-}
-
-.property-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.property-card {
-  padding: 1rem;
-  border: 1px solid #e5e4e7;
-  border-radius: 8px;
-  color: #000000;
 }
 
 .profile-error {

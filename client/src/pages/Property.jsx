@@ -1,0 +1,142 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useAuth } from '../context/auth.js'
+import { useApi } from '../hooks/useApi.js'
+import { UTILITIES, formatDate, formatPrice } from '../utils/format.js'
+import '../styles/listings.css'
+
+const FURNISHED = { yes: 'Furnished', partially: 'Partially furnished', no: 'Unfurnished' }
+const LAUNDRY = { 'in-unit': 'In unit', 'in-building': 'In building', none: 'None' }
+
+function Property() {
+  const { id } = useParams()
+  const { user } = useAuth()
+  const api = useApi()
+  const [listing, setListing] = useState(null)
+  const [error, setError] = useState('')
+  const [photoIndex, setPhotoIndex] = useState(0)
+
+  useEffect(() => {
+    api(`/api/properties/${id}`)
+      .then((data) => {
+        setListing(data)
+        setPhotoIndex(0)
+      })
+      .catch((err) => setError(err.message))
+  }, [api, id])
+
+  if (error) {
+    return (
+      <section className="listing-page">
+        <p className="form-error">{error}</p>
+      </section>
+    )
+  }
+  if (!listing) {
+    return (
+      <section className="listing-page">
+        <p>Loading…</p>
+      </section>
+    )
+  }
+
+  const isOwner = listing.owner === user.id
+  const photos = listing.photos ?? []
+  const utilities = UTILITIES.filter((u) => listing.utilities?.includes(u.value)).map((u) => u.label)
+
+  const details = [
+    ['Type', listing.listingType === 'room' ? 'Private room in a shared apartment' : 'Entire apartment'],
+    listing.listingType === 'room' && ['Roommates', listing.roommates],
+    ['Bedrooms', listing.bedrooms],
+    ['Bathrooms', listing.bathrooms],
+    ['Furnished', FURNISHED[listing.furnished]],
+    ['Laundry', LAUNDRY[listing.laundry]],
+    ['Parking', listing.parking ? 'Included' : 'Not included'],
+    ['Pets', listing.petsAllowed ? 'Allowed' : 'Not allowed'],
+    ['Security deposit', listing.securityDeposit != null ? formatPrice(listing.securityDeposit) : 'None listed'],
+    ['Utilities included', utilities.length > 0 ? utilities.join(', ') : 'None'],
+    ['Lease owner', listing.leaseOwner],
+    listing.managementCompany && ['Management company', listing.managementCompany],
+  ].filter(Boolean)
+
+  return (
+    <section className="listing-page property">
+      <div className="property-header">
+        <div>
+          <h1>{listing.address}</h1>
+          <p className="property-price">
+            {formatPrice(listing.pricePerMonth)}
+            <span> / month</span>
+            {listing.status === 'taken' && <span className="listing-badge inline">Taken</span>}
+          </p>
+        </div>
+        {isOwner && (
+          <Link to={`/properties/${listing._id}/edit`} className="btn-primary">
+            Edit Listing
+          </Link>
+        )}
+      </div>
+
+      {photos.length > 0 ? (
+        <div className="gallery">
+          <img className="gallery-main" src={photos[photoIndex].url} alt={`Photo ${photoIndex + 1} of ${listing.address}`} />
+          {photos.length > 1 && (
+            <div className="gallery-thumbs">
+              {photos.map((photo, index) => (
+                <button
+                  key={photo.publicId}
+                  type="button"
+                  className={index === photoIndex ? 'active' : ''}
+                  onClick={() => setPhotoIndex(index)}
+                  aria-label={`Show photo ${index + 1}`}
+                >
+                  <img src={photo.url} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="gallery-empty">No photos yet</div>
+      )}
+
+      <div className="property-dates">
+        <div>
+          <span>Available starting</span>
+          <strong>{formatDate(listing.availableFrom)}</strong>
+        </div>
+        <div>
+          <span>Available until</span>
+          <strong>{formatDate(listing.availableUntil)}</strong>
+        </div>
+        <div>
+          <span>Length</span>
+          <strong>{listing.subleaseLength}</strong>
+        </div>
+      </div>
+
+      {listing.description && (
+        <div className="property-section">
+          <h2>Description</h2>
+          <p className="property-description">{listing.description}</p>
+        </div>
+      )}
+
+      <div className="property-section">
+        <h2>Details</h2>
+        <dl className="property-details">
+          {details.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <p className="property-posted">Posted {formatDate(listing.createdAt)}</p>
+    </section>
+  )
+}
+
+export default Property
