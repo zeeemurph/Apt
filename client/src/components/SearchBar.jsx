@@ -22,7 +22,7 @@ function SearchBar({ placeholder = 'Search', initialQuery = '' }) {
         onChange={(e) => setQuery(e.target.value)}
       />
       <button type="submit" className="btn-primary search-bar-button">
-        Search
+        Search / Browse All
       </button>
     </form>
   )
