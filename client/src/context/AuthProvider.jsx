@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { AuthContext } from './auth.js'
 
 const STORAGE_KEY = 'auth'
@@ -14,15 +14,15 @@ function loadSavedAuth() {
 function AuthProvider({ children }) {
   const [auth, setAuth] = useState(loadSavedAuth)
 
-  function login(data) {
+  const login = useCallback((data) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
     setAuth(data)
-  }
+  }, [])
 
-  function logout() {
+  const logout = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY)
     setAuth(null)
-  }
+  }, [])
 
   const value = { user: auth?.user ?? null, token: auth?.token ?? null, login, logout }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-function SearchBar({ placeholder = 'Search' }) {
-  const [query, setQuery] = useState('')
+function SearchBar({ placeholder = 'Search', initialQuery = '' }) {
+  const [query, setQuery] = useState(initialQuery)
   const navigate = useNavigate()
 
   function handleSubmit(e) {

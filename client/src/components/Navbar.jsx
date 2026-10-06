@@ -10,6 +10,7 @@ function Navbar() {
     <nav className="navbar">
       <Link to="/" className="navbar-logo">Nittany Leasing</Link>
       <div className="navbar-links">
+        {user?.role === 'subleaser' && <Link to="/create">Create</Link>}
         <a>Manage</a>
         <a>Help</a>
         {user ? (
