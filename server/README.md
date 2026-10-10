@@ -226,3 +226,34 @@ validation-error propagation and cancellation. Seven client tests, lint and buil
 also pass. Browser sign-in, filtering, card/pin selection and detail navigation
 were checked against this demo. No shared database or live provider verification
 has been performed.
+
+## Shared database readiness
+
+Set `MONGODB_URI` in ignored `server/.env` (or the environment), then run:
+
+```sh
+npm run check:database
+```
+
+This command uses the raw MongoDB driver, not Mongoose model initialization, so
+it does not create collections or indexes. It reads `Properties.Apartments`,
+matching the existing model's database selection, and prints counts only.
+It checks status exclusions, missing location/type metadata, unused legacy
+coordinates, and basic address/name/photo-container/numeric/date field shapes.
+The query is capped at 15 seconds. No writes, provider calls, credential output,
+listing contents, or automatic repairs occur. Prefer read-only database credentials.
+A failing connection logs a generic message to avoid exposing connection details.
+Exit codes: 0 for a completed check without basic-shape failures, 2 when available
+records have incompatible basic shapes, and 1 for missing configuration or failure.
+
+This is an initial compatibility check, not a full data-quality audit or a
+production-readiness certification. It does not validate every nested photo or
+provider-evidence field, production acceptance policy, query performance, or
+whether supplied data is correct. Review its counts before choosing any migration.
+Do not automatically publish records with absent statuses or reinterpret legacy
+coordinates as verified locations.
+
+October 10, 2026: all 26 backend tests pass, including counts against seeded legacy
+and malformed records and an exact before/after comparison proving that the audit
+left those records unchanged. The missing-configuration path was also checked.
+Shared-database validation is pending configuration; no shared connection was made.

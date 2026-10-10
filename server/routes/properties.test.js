@@ -270,3 +270,25 @@ test('frontend search loader joins real search and database facets without fixtu
   controller.abort();
   await assert.rejects(loadSearch(api, new URLSearchParams(), { signal: controller.signal }), { name: 'AbortError' });
 });
+
+test('readiness audit counts legacy and incompatible records without modifying data', async () => {
+  const { databaseReadiness } = require('../utils/databaseReadiness');
+  await seed({ propertyType: 'house' });
+  await seed({ status: 'taken' });
+  await Apartment.collection.insertMany([
+    { status: 'available', address: 'Synthetic legacy record', coordinates: [1, 2], photos: 'incompatible' },
+    { address: 'Synthetic missing status' },
+  ]);
+  const before = await Apartment.collection.find({}).toArray();
+  const report = await databaseReadiness(Apartment.collection);
+  assert.equal(report.total, 4);
+  assert.equal(report.available, 2);
+  assert.equal(report.taken, 1);
+  assert.equal(report.excludedStatus, 1);
+  assert.equal(report.availableMalformed, 1);
+  assert.equal(report.availableLegacyCoordinates, 1);
+  assert.equal(report.availableUnresolved, 2);
+  assert.equal(report.availableWithoutPropertyType, 1);
+  assert.deepEqual(await Apartment.collection.find({}).toArray(), before);
+  assert.ok(Object.values(report).every(value => typeof value === 'number'));
+});
