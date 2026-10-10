@@ -24,12 +24,13 @@ Never commit credentials or private listing/applicant information.
 ## Search-results work
 
 The [backend interface, setup, validation and limitations](server/README.md) describe
-the new search/filter endpoints and location modules. The current browse screen
-still uses its existing endpoint. The [frontend review page](client/README.md) is
+the new search/filter endpoints and location modules. The authenticated browse screen
+now uses these search/filter endpoints. The [frontend review page](client/README.md) is
 available at `/search-preview` while running the client development server. It
 uses fixtures with linked Leaflet pins and cards, working filters, sorting,
-pagination and responsive views. It will connect to backend data only after
-Jacob's explicit approval.
+pagination and responsive views. It remains separate from the API-backed `/browse` page.
+For isolated database review, run `npm run dev:search-demo --prefix server`;
+see the server README for the disposable demo account and setup.
 
 ```sh
 npm test --prefix server

@@ -90,14 +90,4 @@ export function loadPreviewSearch(params, { signal } = {}) {
   })
 }
 
-export function groupMapListings(listings) {
-  const groups = new Map()
-  for (const listing of listings) {
-    const point = listing.coordinates
-    if (listing.mapStatus !== 'resolved' || !point || !Number.isFinite(point.latitude) || Math.abs(point.latitude) > 90 || !Number.isFinite(point.longitude) || Math.abs(point.longitude) > 180) continue
-    const key = `${point.latitude},${point.longitude}`
-    if (!groups.has(key)) groups.set(key, { coordinates: point, listings: [] })
-    groups.get(key).listings.push(listing)
-  }
-  return [...groups.values()]
-}
+export { groupMapListings } from './searchResults.js'

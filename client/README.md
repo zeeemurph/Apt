@@ -1,11 +1,27 @@
 # Apt client
 
+## Integrated search
+
+The authenticated `/browse` route now uses the reviewed search UI. Its loader in
+`utils/searchResults.js` requests `/api/properties/search` and
+`/api/properties/filters` through the existing `useApi` authentication hook.
+Filter values and counts come from MongoDB. Cards link to existing detail pages;
+only resolved coordinates become pins. Failed requests surface an error without
+falling back to sample listings. Query changes cancel obsolete requests.
+
+For safe end-to-end review, run `npm run dev:search-demo` in `server/` and
+`npm run dev` in `client/`. Open `/login` and use the disposable demo account
+`search-demo` / `local-demo-only`, then open `/browse`. All records are labeled
+Demo. The server creates its own isolated MongoDB; stopping it discards the data.
+It never reads `.env` or connects to a configured/shared database.
+
+
 ## Search-results design preview
 
 From `client/`, run `npm ci` and `npm run dev`, then open
 `http://localhost:5173/search-preview` (use the port printed by Vite).
 This development-only route needs no login or backend. Its lazy import is removed
-from production builds, preserving the existing authenticated `/browse` route.
+from production builds, remaining separate from the authenticated `/browse` route.
 
 The preview uses eight synthetic listings in the backend search response shape.
 Filter options/counts derive from those sample records. It makes no listing,
@@ -15,6 +31,8 @@ are examples, not advertised properties or verified locations.
 
 Existing folder responsibilities are retained:
 
+- `pages/Browse.jsx`: authenticated API loader wiring.
+- `pages/SearchPreview.jsx`: development-only fixture wiring.
 - `pages/SearchResults.jsx`: search state, loading/retry, pagination and selection.
 - `components/SearchFilters.jsx`: controls driven by filter metadata.
 - `components/SearchResultCard.jsx`: name/type, monthly rate and campus distance.
@@ -59,12 +77,12 @@ navigation; card-to-pin selection worked and error/warning logs were empty. Both
 logos loaded at desktop and narrow widths, with no horizontal overflow in the
 narrow-layout check. The five frontend tests, lint and build passed again.
 
-The new page remains disconnected from backend data pending Jacob's explicit
-review approval. The later integration should replace the fixture loader with
-`/api/properties/search` and `/api/properties/filters`, preserve existing auth,
-and rerun end-to-end checks. Favorites and listing-detail/photo-gallery behavior
-are not added by this preview. Production confidence policy, map tile hosting at
-scale, and final campus-reference/verification wording remain separate decisions.
+Integration validation on October 10, 2026: seven frontend tests and 25 backend
+tests pass, including the actual frontend loader against Express and isolated
+MongoDB. Lint and production build pass. Browser checks confirmed authentication,
+database-derived filtering, card/pin selection and detail navigation. Production
+confidence policy and final campus-reference/verification wording remain open.
+The shared database and live providers have not been connected or modified.
 
 The Leaflet map retains the prototype's OSM tile URL and attribution. It uses
 Leaflet 1.9.4, fits only currently displayed pins, and does not prefetch areas.

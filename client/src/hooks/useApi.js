@@ -17,8 +17,9 @@ export function useApi() {
           ...options,
           headers: { ...options.headers, Authorization: `Bearer ${token}` },
         })
-      } catch {
-        throw new Error('Could not reach the server. Is it running?')
+      } catch (error) {
+        if (error.name === 'AbortError') throw error
+        throw new Error('Could not reach the server. Is it running?', { cause: error })
       }
 
       const data = await res.json().catch(() => ({}))

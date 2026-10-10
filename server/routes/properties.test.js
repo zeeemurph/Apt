@@ -246,3 +246,27 @@ test('legacy documents without revision can be edited and gain an atomic revisio
   assert.equal(saved.location.mapStatus, 'resolved');
   assert.equal(updated.body.revision, undefined);
 });
+
+test('frontend search loader joins real search and database facets without fixture fallback', async () => {
+  const { loadSearch, groupMapListings } = await import('../../client/src/utils/searchResults.js');
+  await seed({ propertyName: 'Database Integration House', propertyType: 'house', pricePerMonth: 900 });
+  await seed({ propertyName: 'Database Integration Condo', propertyType: 'condo', pricePerMonth: 1400 });
+  const api = async (url, options) => {
+    const res = await fetch(`${baseUrl.replace('/api/properties', '')}${url}`, {
+      ...options, headers: { Authorization: `Bearer ${viewerToken}` },
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    return data;
+  };
+  const data = await loadSearch(api, new URLSearchParams('maxPrice=1000&previewState=error'));
+  assert.equal(data.results.total, 1);
+  assert.equal(data.results.pageSize, 6);
+  assert.equal(data.results.items[0].name, 'Database Integration House');
+  assert.deepEqual(data.filters.propertyType.map(x => x.value).sort(), ['condo', 'house']);
+  assert.deepEqual(groupMapListings(data.results.items), []);
+  await assert.rejects(loadSearch(api, new URLSearchParams('maxPrice=-1')));
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(loadSearch(api, new URLSearchParams(), { signal: controller.signal }), { name: 'AbortError' });
+});

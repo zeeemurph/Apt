@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { groupMapListings } from '../utils/searchPreview.js'
+import { groupMapListings } from '../utils/searchResults.js'
 import { formatPrice } from '../utils/format.js'
 
 const CAMPUS = [40.796, -77.863]
-export default function ListingsMap({ listings, selectedId, onSelect }) {
+export default function ListingsMap({ listings, selectedId, onSelect, preview = false }) {
   const container = useRef(null)
   const mapRef = useRef(null)
   const layerRef = useRef(null)
@@ -47,7 +47,7 @@ export default function ListingsMap({ listings, selectedId, onSelect }) {
       const popup = document.createElement('div')
       popup.className = 'sr-pin-popup'
       const label = document.createElement('p')
-      label.textContent = group.listings.length > 1 ? `${group.listings.length} listings at this location` : 'Sample listing'
+      label.textContent = group.listings.length > 1 ? `${group.listings.length} listings at this location` : preview ? 'Sample listing' : 'Listing'
       popup.append(label)
       for (const listing of group.listings) {
         const button = document.createElement('button')
@@ -63,7 +63,7 @@ export default function ListingsMap({ listings, selectedId, onSelect }) {
     }
     if (groups.length) map.fitBounds([...groups.map((group) => [group.coordinates.latitude, group.coordinates.longitude]), CAMPUS], { padding: [55, 55], maxZoom: 15, animate: false })
     else map.setView([40.7915, -77.86], 15, { animate: false })
-  }, [groups, onSelect])
+  }, [groups, onSelect, preview])
 
   useEffect(() => {
     for (const marker of new Set(markersRef.current.values())) {
@@ -86,14 +86,14 @@ export default function ListingsMap({ listings, selectedId, onSelect }) {
   }
 
   return (
-    <section className="sr-map-panel" aria-label="Map of sample listings">
+    <section className="sr-map-panel" aria-label={preview ? "Map of sample listings" : "Map of listings"}>
       <div className="sr-map-heading"><div><h2>Explore the neighborhood</h2><p>State College, Pennsylvania</p></div><button type="button" onClick={showAll} disabled={!mappedCount}>Show all pins</button></div>
       <div className="sr-map-stage">
         <div ref={container} className="sr-leaflet-map" aria-label="Interactive Leaflet map" />
         {tileError && <p className="sr-tile-notice" role="status">Map background unavailable. You can still select listing pins.</p>}
         {!mappedCount && <p className="sr-map-empty">No locations to show for these results.</p>}
       </div>
-      <div className="sr-map-caption"><span><i aria-hidden="true" />{mappedCount} of {listings.length} listings on this page mapped</span><span>Sample locations</span></div>
+      <div className="sr-map-caption"><span><i aria-hidden="true" />{mappedCount} of {listings.length} listings on this page mapped</span><span>{preview ? 'Sample locations' : 'Current page'}</span></div>
     </section>
   )
 }

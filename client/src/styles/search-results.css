@@ -1,4 +1,4 @@
-/* Scoped to this preview so existing browse, profile and listing forms keep their styles. */
+/* Scoped to search results so existing browse, profile and listing forms keep their styles. */
 body:has(.search-results) #root { width: 100%; max-width: 1920px; border: 0; background: #fff; }
 body:has(.search-results) .navbar { padding: 22px 40px; background: #14478a; border: 0; }
 body:has(.search-results) .navbar * { background: transparent; color: #fff; }
@@ -61,6 +61,8 @@ body:has(.search-results) .navbar .linkButton { border: 1px solid #ffffff70; bor
 .sr-card-body { padding: 14px 14px 11px; }
 .sr-property-type { display: flex; align-items: center; gap: 5px; color: #537aa0; font-size: 10px; margin-bottom: 5px; }
 .sr-card h2 { color: var(--sr-ink); font-size: 14px; line-height: 1.4; font-weight: 650; letter-spacing: -.2px; margin: 0 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-card h2 a { color: inherit; text-decoration: none; }
+.sr-card h2 a:hover { text-decoration: underline; }
 .sr-price { font-size: 20px; color: #173e63; font-weight: 650; letter-spacing: -.4px; }
 .sr-price > span { color: #6f808e; font-size: 11px; font-weight: 400; letter-spacing: 0; }
 .sr-card-features { display: flex; gap: 6px; align-items: center; color: #667a8b; font-size: 10px; margin-top: 9px; }

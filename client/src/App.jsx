@@ -11,7 +11,7 @@ import EditListing from './pages/EditListing.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import './App.css'
 
-const SearchResults = import.meta.env.DEV ? lazy(() => import('./pages/SearchResults.jsx')) : null
+const SearchPreview = import.meta.env.DEV ? lazy(() => import('./pages/SearchPreview.jsx')) : null
 
 function App() {
   return (
@@ -21,7 +21,7 @@ function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/browse" element={<RequireAuth><Browse /></RequireAuth>} />
-        {import.meta.env.DEV && <Route path="/search-preview" element={<Suspense fallback={<p>Loading preview…</p>}><SearchResults /></Suspense>} />}
+        {import.meta.env.DEV && <Route path="/search-preview" element={<Suspense fallback={<p>Loading preview…</p>}><SearchPreview /></Suspense>} />}
         <Route path="/profile" element={<Profile />} />
         <Route path="/properties/:id" element={<RequireAuth><Property /></RequireAuth>} />
         <Route

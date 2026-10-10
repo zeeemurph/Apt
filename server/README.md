@@ -1,8 +1,7 @@
 # Search backend
 
-Backend stage of the search-results feature, October 10, 2026. The React page has
-not been connected to the new endpoints. The frontend review will use fixtures;
-connecting that page to backend data requires Jacob's explicit approval.
+Backend stage of the search-results feature, October 10, 2026. The approved React search page now consumes the new endpoints on `/browse`.
+The development-only `/search-preview` remains fixture-backed.
 
 ## Setup and verification
 
@@ -207,3 +206,23 @@ Provider references checked October 10, 2026:
 - [Lob US verification API](https://docs.lob.com/#tag/US-Verifications)
 - [Lob API key behavior](https://help.lob.com/account-management/api-keys)
 - [MongoDB test binary configuration](https://typegoose.github.io/mongodb-memory-server/docs/api/config-options/)
+
+## Integrated browser demo
+
+Run `npm run dev:search-demo` here with port 5000 free, and `npm run dev` in
+`client/`. Sign in as `search-demo` / `local-demo-only` and open `/browse`.
+`search-demo.js` is a development entry point beside the existing server entry
+point. It creates a fresh disposable MongoDB, inserts the eight synthetic preview
+records through Mongoose, recalculates their distances, and exposes the real auth,
+search, filter, detail and profile routes on loopback only. Property writes are
+blocked. It does not load `.env`, accept a shared database URI, or invoke providers.
+Sample coordinates are synthetic fixtures, not evidence of address verification.
+Stop the process to discard this database. A fresh start resets the demo account
+and JWT signing key; sign in again after restarting.
+
+Integration evidence (October 10, 2026): 25 backend tests pass, including the
+frontend loader fetching actual filtered results and global facets from MongoDB,
+validation-error propagation and cancellation. Seven client tests, lint and build
+also pass. Browser sign-in, filtering, card/pin selection and detail navigation
+were checked against this demo. No shared database or live provider verification
+has been performed.
