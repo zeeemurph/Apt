@@ -8,7 +8,10 @@ function Navbar() {
 
   return (
     <nav className="navbar">
-      <Link to="/" className="navbar-logo">Nittany Leasing</Link>
+      <Link to="/" className="navbar-logo">
+        <img className="navbar-brand-mark" src="/logo-no-text.png" alt="" width="44" height="44" />
+        <span>Nittany Leasing</span>
+      </Link>
       <div className="navbar-links">
         {user?.role === 'subleaser' && <Link to="/create">Create</Link>}
         <a>Help</a>
