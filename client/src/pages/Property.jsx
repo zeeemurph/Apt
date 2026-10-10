@@ -61,6 +61,7 @@ function Property() {
 
   return (
     <section className="listing-page property">
+      <Link className="back-link" to="/browse">← Back to sublets</Link>
       <div className="property-header">
         <div>
           <h1>{listing.address}</h1>

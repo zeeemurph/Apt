@@ -1,9 +1,3 @@
-function Footer() {
-  return (
-    <footer id="footer" className="footer">
-      <p>&copy; {new Date().getFullYear()} YourApp. All rights reserved.</p>
-    </footer>
-  )
+export default function Footer() {
+  return <footer className="site-footer"><img src="/logo-with-text.png" alt="Nittany Leasing" width="130" height="130" /><p>Your next place, closer to campus.<span>Sublets for the Penn State & State College community.</span></p><a href="/#how-it-works">How it works ↗</a></footer>
 }
-
-export default Footer

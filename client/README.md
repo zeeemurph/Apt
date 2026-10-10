@@ -1,3 +1,29 @@
+## Shared page design (October 10, 2026)
+
+The landing, sign-in/sign-up, profile, property detail, and create/edit listing
+screens now share the search page's blue navigation, typography, bordered cards,
+buttons, and footer. Shared styles live in `src/App.css`; search layouts remain
+in `src/styles/search-results.css`. Authentication, provider adapters, and listing
+request contracts are unchanged.
+
+The landing page uses a full-width, muted autoplay YouTube background of Infinite
+Destinations' [Flying Over State College, Pennsylvania](https://www.youtube.com/watch?v=3oJXmlT9k44).
+`components/Hero.jsx` owns the video ID and loads the privacy-enhanced player
+behind the headline. The publisher's thumbnail remains as a fallback. The original-video link remains available
+if embedding is blocked. This is an externally hosted film, not a licensed local
+video asset; availability, player branding, and playback depend on YouTube.
+The video loops with controls hidden. A Stop/Play button removes or restarts the
+player. Reduced-motion users initially receive the still image. Autoplay remains
+subject to browser restrictions. The hero spans edge to edge beneath navigation.
+
+Verification: `npm test` (7 passing tests), `npm run build`, and `git diff --check`.
+Browser review confirmed landing layout, video playback, sign-in, demo profile,
+browse-to-detail navigation, and the narrow landing layout with no horizontal
+overflow (520 CSS pixels reported by the in-app browser). Create/edit forms were
+updated through their shared component styles; authenticated owner form rendering
+and listing submission have not been revalidated in this pass. No production
+or shared database integration evidence is claimed.
+
 # Apt client
 
 ## Integrated search

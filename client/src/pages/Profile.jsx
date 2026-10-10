@@ -33,6 +33,7 @@ function Profile() {
 
   return (
     <section className="profile">
+      <p className="eyebrow">YOUR ACCOUNT</p>
       <div className="profile-header">
         <div className="profile-avatar" aria-hidden="true">
           {user.name.charAt(0).toUpperCase()}
@@ -67,7 +68,8 @@ function Profile() {
         </div>
       )}
 
-      <button className="btn-primary" onClick={handleLogout}>Log Out</button>
+      {!isSubleaser && <div className="profile-discover"><h2>Find your next place.</h2><p>Explore available sublets and see what fits your semester.</p><Link to="/browse" className="btn-primary">Explore sublets ↗</Link></div>}
+      <button className="btn-outline" onClick={handleLogout}>Log Out</button>
     </section>
   )
 }

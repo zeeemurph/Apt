@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 import Navbar from './components/Navbar'
+import Footer from './components/Footer.jsx'
 import Landing from './pages/Landing.jsx'
 import Login from './pages/Login.jsx'
 import Browse from './pages/Browse.jsx'
@@ -15,7 +16,7 @@ const SearchPreview = import.meta.env.DEV ? lazy(() => import('./pages/SearchPre
 
 function App() {
   return (
-    <div>
+    <div className="app-shell">
       <Navbar />
       <Routes>
         <Route path="/" element={<Landing />} />
@@ -30,6 +31,7 @@ function App() {
         />
         <Route path="/create" element={<RequireAuth role="subleaser"><CreateListing /></RequireAuth>} />
       </Routes>
+      <Footer />
     </div>
   )
 }

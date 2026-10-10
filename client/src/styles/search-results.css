@@ -1,8 +1,4 @@
-/* Scoped to search results so existing browse, profile and listing forms keep their styles. */
-body:has(.search-results) #root { width: 100%; max-width: 1920px; border: 0; background: #fff; }
-body:has(.search-results) .navbar { padding: 22px 40px; background: #14478a; border: 0; }
-body:has(.search-results) .navbar * { background: transparent; color: #fff; }
-body:has(.search-results) .navbar .linkButton { border: 1px solid #ffffff70; border-radius: 6px; padding: 8px 16px; }
+/* Search-specific layouts; shared navigation and page chrome live in App.css. */
 .search-results { --sr-blue: #14478a; --sr-ink: #172c42; --sr-muted: #586b7a; text-align: left; color: var(--sr-ink); font-size: 14px; line-height: 1.5; letter-spacing: 0; padding: 0 40px 30px; background: #fff; }
 .search-results *, .search-results *::before, .search-results *::after { box-sizing: border-box; }
 .search-results * { background-color: transparent; }
@@ -112,16 +108,12 @@ body:has(.search-results) .navbar .linkButton { border: 1px solid #ffffff70; bor
 .sr-brand-footer p span { display: block; margin-top: 5px; color: #637889; font-size: 11px; }
 @media (min-width: 1400px) { .sr-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1750px) { .search-results { font-size: 16px; } .sr-card h2 { font-size: 16px; } .sr-distance { font-size: 11px; } .sr-card-features { font-size: 12px; } .sr-map-action { font-size: 12px !important; } }
-@media (max-width: 1000px) { .search-results { padding: 0 24px 24px; } body:has(.search-results) .navbar { padding: 20px 24px; } .sr-results-layout { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 18px; } .sr-card-grid { grid-template-columns: 1fr; } .sr-card-photo { aspect-ratio: 1.8; } .sr-filters { flex-basis: 100%; } .sr-distance { font-size: 11px; } .sr-map-action { font-size: 12px !important; } .sr-card h2 { font-size: 16px; } }
+@media (max-width: 1000px) { .search-results { padding: 0 24px 24px; } .sr-results-layout { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 18px; } .sr-card-grid { grid-template-columns: 1fr; } .sr-card-photo { aspect-ratio: 1.8; } .sr-filters { flex-basis: 100%; } .sr-distance { font-size: 11px; } .sr-map-action { font-size: 12px !important; } .sr-card h2 { font-size: 16px; } }
 @media (max-width: 700px) {
   .sr-brand-footer { gap: 12px; }
   .sr-brand-footer img { width: 110px; height: 110px; }
   .sr-brand-footer p { max-width: 180px; font-size: 12px; }
   .search-results { padding: 0 16px 24px; }
-  body:has(.search-results) .navbar { padding: 16px; }
-  body:has(.search-results) .navbar-logo { font-size: 17px; }
-  body:has(.search-results) .navbar-links { gap: 14px; font-size: 13px; }
-  body:has(.search-results) .navbar .linkButton { padding: 6px 10px; font-size: 12px; }
   .sr-preview-banner { align-items: flex-start; font-size: 9px; gap: 10px; }
   .sr-preview-banner > span { max-width: 195px; }
   .sr-preview-banner strong { display: block; }

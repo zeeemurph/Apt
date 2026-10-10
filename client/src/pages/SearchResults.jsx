@@ -87,10 +87,7 @@ export default function SearchResults({ loadSearch, preview = false }) {
         </section>
         <aside className="sr-results-map"><ListingsMap listings={items} selectedId={selectedId} onSelect={selectListing} preview={preview} /></aside>
       </div>
-      <footer className="sr-brand-footer">
-        <img src="/logo-with-text.png" alt="Nittany Leasing — Student Housing" width="150" height="150" />
-        <p>A place for your next chapter.<span>Student housing in State College, Pennsylvania.</span></p>
-      </footer>
+
     </main>
   )
 }

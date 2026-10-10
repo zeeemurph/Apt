@@ -14,7 +14,8 @@ function Navbar() {
       </Link>
       <div className="navbar-links">
         {user?.role === 'subleaser' && <Link to="/create">Create</Link>}
-        <a>Help</a>
+        <Link to="/browse">Browse</Link>
+        <a href="/#how-it-works">How it works</a>
         {user ? (
           <Link to="/profile" className="profile-icon" aria-label="Profile" title="Profile">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
