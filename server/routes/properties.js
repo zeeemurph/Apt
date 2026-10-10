@@ -6,6 +6,8 @@ const { Apartment } = require('../models/Apartment');
 const { userModels } = require('../models/User');
 const { formatSubleaseLength } = require('../utils/subleaseLength');
 const { isPhotoUploadConfigured, uploadPhoto, deletePhotos } = require('../utils/photos');
+const { resolveListingLocation } = require('../utils/listingLocation');
+const { SearchError, searchProperties, filterOptions } = require('../utils/propertySearch');
 
 const MAX_PHOTOS = 10;
 
@@ -16,9 +18,6 @@ const upload = multer({
 });
 
 class ListingError extends Error {}
-
-const router = express.Router();
-router.use(requireAuth);
 
 function requireSubleaser(req, res, next) {
   if (req.auth.role !== 'subleaser') {
@@ -34,6 +33,10 @@ function escapeRegex(text) {
 // The form sends the listing details as a JSON string in "data", next to the photo files
 function parseListing(req) {
   const data = JSON.parse(req.body.data || '{}');
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new ListingError('Invalid listing details');
+  if (typeof data.address !== 'string' || !data.address.trim() || data.address.length > 250) throw new ListingError('Enter an address of up to 250 characters');
+  if (data.propertyName !== undefined && (typeof data.propertyName !== 'string' || data.propertyName.length > 120)) throw new ListingError('Property name must be at most 120 characters');
+  if (typeof data.availableFrom !== 'string' || typeof data.availableUntil !== 'string') throw new ListingError('Choose both availability dates');
   const availableFrom = new Date(data.availableFrom);
   const availableUntil = new Date(data.availableUntil);
 
@@ -45,7 +48,9 @@ function parseListing(req) {
   }
 
   return {
-    address: data.address,
+    address: data.address.trim(),
+    ...(data.propertyName !== undefined && { propertyName: data.propertyName }),
+    ...(data.propertyType !== undefined && { propertyType: data.propertyType }),
     bedrooms: data.bedrooms,
     bathrooms: data.bathrooms,
     pricePerMonth: data.pricePerMonth,
@@ -76,92 +81,137 @@ async function uploadPhotos(files) {
   return Promise.all(files.map(uploadPhoto));
 }
 
-router.get('/', async (req, res) => {
-  const filter = { status: { $ne: 'taken' } };
-  const q = (req.query.q || '').trim();
-  if (q) {
-    const pattern = new RegExp(escapeRegex(q), 'i');
-    filter.$or = [{ address: pattern }, { description: pattern }, { managementCompany: pattern }];
-  }
-  res.json(await Apartment.find(filter).sort({ createdAt: -1 }));
-});
+function createPropertiesRouter({ resolveLocation = resolveListingLocation } = {}) {
+  const router = express.Router();
+  router.use(requireAuth);
 
-router.get('/:id', async (req, res) => {
-  const apartment = mongoose.isValidObjectId(req.params.id)
-    ? await Apartment.findById(req.params.id)
-    : null;
-  if (!apartment) {
-    return res.status(404).json({ error: 'Listing not found' });
-  }
-  res.json(apartment);
-});
+  // Separate contracts keep the existing Browse/Profile consumers working unchanged.
+  router.get('/search', async (req, res) => {
+    res.json(await searchProperties(req.query));
+  });
 
-router.post('/', requireSubleaser, upload.array('photos'), async (req, res) => {
-  const subleaser = await userModels.subleaser.findById(req.auth.id);
-  if (!subleaser) {
-    return res.status(403).json({ error: 'Only subleasers can create listings' });
-  }
+  router.get('/filters', async (req, res) => {
+    if (Object.keys(req.query).length) throw new SearchError('Filters describe all available listings and take no parameters');
+    res.json(await filterOptions());
+  });
 
-  const apartment = new Apartment({ ...parseListing(req), owner: subleaser._id });
-  await apartment.validate();
-  apartment.photos = await uploadPhotos(req.files);
-  await apartment.save();
+  router.get('/', async (req, res) => {
+    const filter = { status: { $ne: 'taken' } };
+    if (req.query.q !== undefined && (typeof req.query.q !== 'string' || req.query.q.length > 250)) throw new SearchError('Invalid search text');
+    const q = (req.query.q || '').trim();
+    if (q) {
+      const pattern = new RegExp(escapeRegex(q), 'i');
+      filter.$or = [{ address: pattern }, { description: pattern }, { managementCompany: pattern }];
+    }
+    res.json(await Apartment.find(filter).sort({ createdAt: -1 }));
+  });
 
-  subleaser.properties.push(apartment._id);
-  await subleaser.save();
+  router.get('/:id', async (req, res) => {
+    const apartment = mongoose.isValidObjectId(req.params.id)
+      ? await Apartment.findById(req.params.id)
+      : null;
+    if (!apartment) {
+      return res.status(404).json({ error: 'Listing not found' });
+    }
+    res.json(apartment);
+  });
 
-  res.status(201).json(apartment);
-});
+  router.post('/', requireSubleaser, upload.array('photos'), async (req, res) => {
+    const subleaser = await userModels.subleaser.findById(req.auth.id);
+    if (!subleaser) {
+      return res.status(403).json({ error: 'Only subleasers can create listings' });
+    }
 
-router.put('/:id', requireSubleaser, upload.array('photos'), async (req, res) => {
-  const apartment = mongoose.isValidObjectId(req.params.id)
-    ? await Apartment.findById(req.params.id)
-    : null;
-  if (!apartment) {
-    return res.status(404).json({ error: 'Listing not found' });
-  }
-  if (!apartment.owner.equals(req.auth.id)) {
-    return res.status(403).json({ error: 'You can only edit your own listings' });
-  }
+    const apartment = new Apartment({ ...parseListing(req), owner: subleaser._id });
+    await apartment.validate();
+    apartment.location = await resolveLocation(apartment.address);
+    apartment.photos = await uploadPhotos(req.files);
+    await apartment.save();
 
-  // keepPhotos lists the publicIds of existing photos to keep, in display order
-  const keepIds = JSON.parse(req.body.keepPhotos || '[]');
-  const keptPhotos = keepIds
-    .map((id) => apartment.photos.find((photo) => photo.publicId === id))
-    .filter(Boolean);
-  if (keptPhotos.length + req.files.length > MAX_PHOTOS) {
-    throw new ListingError(`A listing can have at most ${MAX_PHOTOS} photos`);
-  }
+    subleaser.properties.push(apartment._id);
+    await subleaser.save();
 
-  const removedPhotos = apartment.photos.filter((photo) => !keepIds.includes(photo.publicId));
-  apartment.set(parseListing(req));
-  await apartment.validate();
-  apartment.photos = [...keptPhotos, ...(await uploadPhotos(req.files))];
-  await apartment.save();
-  await deletePhotos(removedPhotos);
+    const result = apartment.toObject();
+    delete result.location;
+    delete result.revision;
+    res.status(201).json(result);
+  });
 
-  res.json(apartment);
-});
+  router.put('/:id', requireSubleaser, upload.array('photos'), async (req, res) => {
+    const apartment = mongoose.isValidObjectId(req.params.id)
+      ? await Apartment.findById(req.params.id).select('+location +revision')
+      : null;
+    if (!apartment) {
+      return res.status(404).json({ error: 'Listing not found' });
+    }
+    if (!apartment.owner.equals(req.auth.id)) {
+      return res.status(403).json({ error: 'You can only edit your own listings' });
+    }
 
-router.use((err, req, res, next) => {
-  if (err instanceof ListingError) {
-    return res.status(400).json({ error: err.message });
-  }
-  if (err instanceof mongoose.Error.ValidationError) {
-    const fields = Object.keys(err.errors).join(', ');
-    return res.status(400).json({ error: `Please check these fields: ${fields}` });
-  }
-  if (err instanceof multer.MulterError) {
-    const message =
-      err.code === 'LIMIT_FILE_SIZE'
-        ? 'Each photo must be 5 MB or smaller'
-        : `You can upload at most ${MAX_PHOTOS} photos`;
-    return res.status(400).json({ error: message });
-  }
-  if (err instanceof SyntaxError) {
-    return res.status(400).json({ error: 'The listing details were not sent correctly' });
-  }
-  next(err);
-});
+    // keepPhotos lists the publicIds of existing photos to keep, in display order
+    const keepIds = JSON.parse(req.body.keepPhotos || '[]');
+    if (!Array.isArray(keepIds) || keepIds.some((id) => typeof id !== 'string') || new Set(keepIds).size !== keepIds.length) throw new ListingError('Invalid kept photos');
+    const keptPhotos = keepIds
+      .map((id) => apartment.photos.find((photo) => photo.publicId === id))
+      .filter(Boolean);
+    if (keptPhotos.length + req.files.length > MAX_PHOTOS) {
+      throw new ListingError(`A listing can have at most ${MAX_PHOTOS} photos`);
+    }
 
-module.exports = router;
+    const removedPhotos = apartment.photos.filter((photo) => !keepIds.includes(photo.publicId));
+    const changes = parseListing(req);
+    const previousRevision = apartment.revision ?? 0;
+    const addressChanged = changes.address !== apartment.address;
+    apartment.set(changes);
+    await apartment.validate();
+    // Optional explicit retry lets a caller recheck after configuring providers or policy.
+    if (req.body.recheckLocation !== undefined && !['true', 'false'].includes(req.body.recheckLocation)) throw new ListingError('Invalid location recheck');
+    if (addressChanged || !apartment.location || req.body.recheckLocation === 'true') {
+      changes.location = await resolveLocation(apartment.address);
+      // Never leave old placeholder values attached to a new address.
+      changes.coordinates = null;
+      changes.distanceFromCampus = null;
+    }
+    const addedPhotos = await uploadPhotos(req.files);
+    changes.photos = [...keptPhotos, ...addedPhotos];
+    const updated = await Apartment.findOneAndUpdate(
+      { _id: apartment._id, ...(previousRevision === 0
+        ? { $or: [{ revision: 0 }, { revision: { $exists: false } }] }
+        : { revision: previousRevision }) },
+      { $set: changes, $inc: { revision: 1 } }, { returnDocument: 'after', runValidators: true },
+    );
+    if (!updated) {
+      await deletePhotos(addedPhotos);
+      return res.status(409).json({ error: 'This listing changed while you were editing. Reload and try again.' });
+    }
+    await deletePhotos(removedPhotos);
+
+    res.json(updated);
+  });
+
+  router.use((err, req, res, next) => {
+    if (err instanceof ListingError || err instanceof SearchError) {
+      return res.status(400).json({ error: err.message });
+    }
+    if (err instanceof mongoose.Error.ValidationError) {
+      const fields = Object.keys(err.errors).join(', ');
+      return res.status(400).json({ error: `Please check these fields: ${fields}` });
+    }
+    if (err instanceof multer.MulterError) {
+      const message =
+        err.code === 'LIMIT_FILE_SIZE'
+          ? 'Each photo must be 5 MB or smaller'
+          : `You can upload at most ${MAX_PHOTOS} photos`;
+      return res.status(400).json({ error: message });
+    }
+    if (err instanceof SyntaxError) {
+      return res.status(400).json({ error: 'The listing details were not sent correctly' });
+    }
+    next(err);
+  });
+
+  return router;
+}
+
+module.exports = createPropertiesRouter();
+module.exports.createPropertiesRouter = createPropertiesRouter;

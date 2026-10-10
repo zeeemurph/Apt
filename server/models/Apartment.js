@@ -1,10 +1,50 @@
 const mongoose = require('mongoose');
 
 const UTILITIES = ['electricity', 'water', 'gas/heat', 'internet', 'trash', 'sewer'];
+const PROPERTY_TYPES = ['apartment', 'house', 'townhouse', 'condo', 'other'];
+const pointSchema = new mongoose.Schema({
+  latitude: { type: Number, required: true, min: -90, max: 90 },
+  longitude: { type: Number, required: true, min: -180, max: 180 },
+}, { _id: false });
+const candidateSchema = new mongoose.Schema({
+  latitude: { type: Number, required: true, min: -90, max: 90 },
+  longitude: { type: Number, required: true, min: -180, max: 180 },
+  formattedAddress: String, addressLine1: String, postcode: String,
+  precision: String, matchType: String,
+  confidence: { type: Number, min: 0, max: 1 },
+  buildingConfidence: { type: Number, min: 0, max: 1 },
+}, { _id: false });
+const locationSchema = new mongoose.Schema({
+  mapStatus: { type: String, enum: ['resolved', 'unresolved'], required: true },
+  reason: String,
+  verificationStatus: { type: String, enum: ['verified_existing', 'unresolved', 'needs_review'], required: true },
+  coordinates: { type: pointSchema, default: null },
+  distance: {
+    type: new mongoose.Schema({
+      miles: { type: Number, min: 0, required: true },
+      method: { type: String, enum: ['straight_line'], required: true },
+      reference: { name: String, latitude: Number, longitude: Number },
+    }, { _id: false }),
+    default: null,
+  },
+  geocoding: {
+    status: { type: String, enum: ['single_candidate', 'multiple_candidates', 'no_match', 'provider_error', 'not_configured'] },
+    candidates: { type: [candidateSchema], default: [] },
+    error: String,
+  },
+  postal: {
+    status: { type: String, enum: ['deliverable', 'undeliverable', 'needs_review', 'provider_error', 'not_configured'] },
+    deliverability: String, primaryLine: String, secondaryLine: String, lastLine: String, zipCode: String, error: String,
+  },
+  policyId: String,
+  checkedAt: Date,
+}, { _id: false });
 
 const apartmentSchema = new mongoose.Schema(
   {
     address: { type: String, required: true, trim: true },
+    propertyName: { type: String, trim: true, maxlength: 120, default: '' },
+    propertyType: { type: String, enum: PROPERTY_TYPES, default: null },
     bedrooms: { type: Number, required: true, min: 0 },
     bathrooms: { type: Number, required: true, min: 0 },
     pricePerMonth: { type: Number, required: true, min: 0 },
@@ -28,9 +68,13 @@ const apartmentSchema = new mongoose.Schema(
       type: [{ _id: false, url: String, publicId: String }],
       default: [],
     },
-    // Filled in later by the maps API
+    // Legacy placeholders retained for compatibility; search never trusts these.
     coordinates: { type: mongoose.Schema.Types.Mixed, default: null },
     distanceFromCampus: { type: Number, default: null },
+    // Server-owned evidence and derived location. Never accepted from a form.
+    location: { type: locationSchema, default: null, select: false },
+    // Atomic edit guard, including when two updates share the same millisecond.
+    revision: { type: Number, default: 0, select: false },
     // The subleaser who posted the listing
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'Subleaser', required: true },
   },
@@ -42,4 +86,4 @@ const propertiesDb = mongoose.connection.useDb('Properties', { useCache: true })
 
 const Apartment = propertiesDb.model('Apartment', apartmentSchema, 'Apartments');
 
-module.exports = { Apartment, UTILITIES };
+module.exports = { Apartment, UTILITIES, PROPERTY_TYPES };
