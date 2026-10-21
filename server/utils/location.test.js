@@ -2,11 +2,11 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { geocode } = require('./geocoding');
 const { verifyPostal } = require('./postalVerification');
-const { assessLocation, configuredPolicy, resolveListingLocation } = require('./listingLocation');
+const { assessLocation, configuredPolicy, resolveListingLocation, resolveGeographicLocation } = require('./listingLocation');
 const { campusDistance } = require('./campusDistance');
 
 const address = '100 Synthetic Street, Example City, PA 00000';
-const candidate = { lat: 40.8, lon: -77.86, result_type: 'building', address_line1: '100 Synthetic Street', postcode: '00000', rank: { confidence: 1, confidence_building_level: 1, match_type: 'full_match' } };
+const candidate = { lat: 40.8, lon: -77.86, result_type: 'building', address_line1: '100 Synthetic Street', housenumber: '100', street: 'Synthetic Street', city: 'Example City', state_code: 'PA', country_code: 'us', postcode: '00000', rank: { confidence: 1, confidence_building_level: 1, match_type: 'full_match' } };
 const postalPayload = { deliverability: 'deliverable', primary_line: '100 SYNTHETIC STREET', secondary_line: '', last_line: 'EXAMPLE CITY PA 00000', components: { zip_code: '00000' } };
 const response = (payload, status = 200) => async () => ({ ok: status === 200, status, json: async () => payload });
 // Illustrative TEST policy only. No production acceptance threshold is selected.
@@ -112,4 +112,37 @@ test('location orchestrator composes both providers and records the applied poli
   assert.equal(result.policyId, 'test-only');
   assert.equal(result.verificationStatus, 'verified_existing');
   assert.ok(result.checkedAt instanceof Date);
+});
+
+test('geographic-only posting accepts a strict building match without invoking postal verification', async () => {
+  let calls = 0;
+  const result = await resolveGeographicLocation(address, {
+    geocodeAddress: () => { calls++; return geo(); },
+    verifyAddress: () => assert.fail('Postal verification must not run'),
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.verificationStatus, 'geographic_match');
+  assert.equal(result.mapStatus, 'resolved');
+  assert.equal(result.policyId, 'geographic-building-amenity-v2');
+  assert.deepEqual(result.postal, { status: 'not_checked' });
+});
+
+test('geographic-only posting rejects no match, ambiguity, coarse, partial and weak matches', async () => {
+  for (const results of [[], [candidate, { ...candidate, lon: -77.87 }],
+    ...['street', 'city'].map((result_type) => [{ ...candidate, result_type }]),
+    ...[{ confidence: 0.99, confidence_building_level: 1, match_type: 'full_match' },
+      { confidence: 1, confidence_building_level: 0.99, match_type: 'full_match' },
+      { confidence: 1, confidence_building_level: 1, match_type: 'inner_part' },
+      { confidence: 1 }].map((rank) => [{ ...candidate, rank }]),
+  ]) {
+    const result = await resolveGeographicLocation(address, { geocodeAddress: () => geo({ results }) });
+    assert.equal(result.mapStatus, 'unresolved', JSON.stringify(results));
+    assert.equal(result.verificationStatus, 'unresolved');
+    assert.equal(result.coordinates, null);
+  }
+  for (const status of ['provider_error', 'not_configured']) {
+    const result = await resolveGeographicLocation(address, { geocodeAddress: async () => ({ status, candidates: [] }) });
+    assert.equal(result.verificationStatus, 'unresolved');
+    assert.equal(result.geocoding.status, status);
+  }
 });

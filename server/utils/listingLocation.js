@@ -2,6 +2,8 @@ const { geocode } = require('./geocoding');
 const { verifyPostal } = require('./postalVerification');
 const { campusDistance, validPoint } = require('./campusDistance');
 
+const { geographicPostingPolicy, assessGeographicLocation } = require('./geographicAcceptance');
+
 function configuredPolicy(env = process.env) {
   const names = ['GEO_MIN_CONFIDENCE', 'GEO_MIN_BUILDING_CONFIDENCE'];
   if (!env.GEO_POLICY_ID || names.some((name) => !env[name]?.trim())) return null;
@@ -45,4 +47,15 @@ async function resolveListingLocation(address, { geocodeAddress = geocode, verif
   return { ...assessLocation(geocoding, postal, policy), geocoding, postal, policyId: policy?.id ?? null, checkedAt: new Date() };
 }
 
-module.exports = { configuredPolicy, samePremise, assessLocation, resolveListingLocation };
+async function resolveGeographicLocation(address, { geocodeAddress = geocode, policy = geographicPostingPolicy } = {}) {
+  const geocoding = await geocodeAddress(address);
+  const postal = { status: 'not_checked' };
+  const assessment = assessGeographicLocation(address, geocoding, policy);
+  return {
+    ...assessment,
+    verificationStatus: assessment.mapStatus === 'resolved' ? 'geographic_match' : assessment.verificationStatus,
+    geocoding, postal, policyId: policy?.id ?? null, checkedAt: new Date(),
+  };
+}
+
+module.exports = { configuredPolicy, samePremise, assessLocation, resolveListingLocation, resolveGeographicLocation, geographicPostingPolicy };

@@ -26,6 +26,110 @@ or shared database integration evidence is claimed.
 
 # Apt client
 
+## Required listing fields (October 21, 2026)
+
+The shared create/edit form requires address, bedrooms, bathrooms, monthly price,
+availability start/end dates, current lease owner, **description**, and **at least
+one photo**. Description and photos were made mandatory at Jacob's request on
+October 21; the pitch does not supply a field-by-field mandatory list. All eight
+input labels and the Photos legend have inline crimson (`#dc143c`) asterisks and a visible “Required fields” key. Native `required` attributes remain
+for accessibility; decorative asterisks are hidden from screen readers.
+
+The form uses `noValidate` to replace the browser's floating popup with a persistent,
+focused `role="alert"` immediately above Post Listing / Save Changes. Clicking submit
+with any required entry empty or whitespace-only displays **“Please fill in all
+required fields.”** The affected controls receive `aria-invalid` and red borders.
+Native validity checks still enforce numeric ranges/steps, address length/pattern,
+and date constraints; invalid values get “Please check the highlighted fields.”
+Equal availability dates get a specific ordering error. Invalid input never reaches
+the API. The error retains the entered details and keeps the submit button nearby.
+
+The backend now requires Geoapify only before saving, following Jacob's later
+October 21 instruction. The latest policy accepts a building or amenity `full_match`,
+both confidence scores equal to 1.0, and matching street number/street/city/state/ZIP.
+An exact qualifying location may be selected despite weaker alternatives; distinct
+qualifying locations still block posting. Success means `geographic_match`; postal deliverability is
+`not_checked`. Lob's missing key no longer blocks posting.
+An API rejection appears in this same error area as **“Address couldn't be
+verified…”** and highlights Address. Missing service setup asks users to contact
+the site administrator; provider outages suggest retrying later, without claiming
+that the address is nonexistent. `useApi` preserves the optional `field` error metadata for
+this highlighting; its other consumers retain the existing Error/message contract.
+
+Security deposit, management company and roommate count remain optional.
+Photos require at least one kept or newly selected image, with the existing maximum
+of 10 photos and 5 MB per image. A missing photo displays “Please add at least one
+photo.” above submit and marks the Photos group invalid. If other required fields
+are also missing, the message asks for both fields and a photo. Removing the final
+photo blocks submission until a replacement is chosen; a kept photo satisfies the
+requirement on edit. The file chooser itself is not natively required because it
+is cleared after selection and saved photos do not live in that input.
+Listing type, furnishing, laundry, utilities, parking and pets retain their defaults.
+The account supplies the listing owner. The current posting check establishes a
+geographic match only. Postal deliverability, identity, occupancy and permission to
+sublet remain unconfirmed.
+
+### Reproduce the browser review
+
+```sh
+npm run build --prefix client
+npm run dev:listing-demo --prefix server
+```
+
+From `Apt/`, run these commands and open `http://127.0.0.1:5181/create`.
+Sign in with `listing-demo` / `local-demo-only` (disposable local credentials).
+The demo serves the actual built app, auth/profile/property routes and disposable
+MongoDB. It never reads `.env`, connects to a shared database, uploads photos
+to an external service or calls live providers. Its injected photo adapter stores
+uploaded image bytes as data URLs only in the disposable database. Only `100 Synthetic Street, Example City, PA 00000` receives
+successful **synthetic** geographic/postal responses. `Provider error synthetic
+address` simulates an outage; other text produces no match. The confidence policy
+is test-only. `/api/demo/evidence` returns counts for verification attempts, saved
+listings and owner links. Stop the process to discard its data. This replaces the
+earlier form-only preview, whose submit handler did not call the API.
+
+Earlier browser evidence (before photos became required): clicked Post Listing on the blank form and with each of the
+eight required fields omitted individually; all were blocked with the summary
+visible and focused above the button. A whitespace-only description was blocked.
+No listing or owner link was saved, and verification attempts remained zero.
+A complete form with a simulated no-match address showed the address error,
+retained the entered details and saved nothing. A simulated provider outage showed
+the retry-later message. Correcting to the verified synthetic address successfully
+posted through the real route and opened the saved detail page. Final review
+counts were one saved listing, one owner link and three verification attempts.
+Edit Listing also rejected a missing description and a negative optional deposit,
+with the summary beside Save Changes and the invalid input highlighted.
+
+Photo-requirement browser evidence: a complete form without photos was blocked
+with “Please add at least one photo.” focused immediately above Post Listing.
+Selecting a synthetic PNG and then removing it was also blocked; adding it again
+allowed creation and navigation to the saved detail page. Removing the only saved
+photo in Edit Listing blocked Save Changes; reloading confirmed the original photo
+was still stored. The review used the actual app and routes with disposable MongoDB,
+mocked geographic/postal checks and local-only photo storage. No external photo
+uploads were made.
+
+Verification: seven client tests, lint and production build pass; all 32 backend
+tests pass with isolated MongoDB and mocked provider responses. These are module
+and local application integration results. A separate live Geoapify smoke check
+on October 21 sent one synthetic nonsense address: the API returned `no_match`,
+the composed result stayed unresolved, and the publication gate rejected it.
+Postal verification returned `not_configured`; no live Lob call or positive live
+acceptance test was possible. No shared-database integration was performed.
+That describes the earlier combined-check experiment. The subsequent geographic-only
+decision removes that postal dependency and defines the strict interim posting
+policy. In the [live UI review](../docs/address-verification-ui-review-2026-10-21.md),
+14 individual ads were submitted: 8 saved to shared MongoDB with hosted photos,
+4 failed geographic checks and 2 failed date validation. A fabricated address was
+also rejected beside Post Listing. Browse showed 10 total shared listings. All 40
+backend tests passed in that first pass. The subsequent building/amenity update
+has **42 passing backend tests**. All four previously blocked sources now have
+successful UI submissions (East Side with ZIP 16802; Alight with its complex name).
+Four distinct fabricated/altered-address controls were rejected, plus one additional
+control safely blocked on provider timeout. The database now has **14 total listings**.
+[Exact demo inputs](../docs/listing-demo-inputs-2026-10-22.json) are ready for
+October 22. See [the backend contract](../server/README.md#listing-writes-and-location-meaning).
+
 ## Listing wording and headings (October 21, 2026)
 
 Listing entry links now say **Post a Listing**, and `/create` is headed

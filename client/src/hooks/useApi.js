@@ -28,7 +28,9 @@ export function useApi() {
         navigate('/login')
       }
       if (!res.ok) {
-        throw new Error(data.error || 'Something went wrong')
+        const error = new Error(data.error || 'Something went wrong')
+        error.field = data.field
+        throw error
       }
       return data
     },

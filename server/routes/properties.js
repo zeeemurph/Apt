@@ -6,7 +6,8 @@ const { Apartment } = require('../models/Apartment');
 const { userModels } = require('../models/User');
 const { formatSubleaseLength } = require('../utils/subleaseLength');
 const { isPhotoUploadConfigured, uploadPhoto, deletePhotos } = require('../utils/photos');
-const { resolveListingLocation } = require('../utils/listingLocation');
+const { resolveGeographicLocation } = require('../utils/listingLocation');
+const { addressPublicationError } = require('../utils/listingPublication');
 const { SearchError, searchProperties, filterOptions } = require('../utils/propertySearch');
 
 const MAX_PHOTOS = 10;
@@ -17,7 +18,23 @@ const upload = multer({
   fileFilter: (req, file, cb) => cb(null, file.mimetype.startsWith('image/')),
 });
 
-class ListingError extends Error {}
+class ListingError extends Error {
+  constructor(message, { status = 400, code, field } = {}) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.field = field;
+  }
+}
+
+function requireVerifiedAddress(location) {
+  const error = addressPublicationError(location);
+  if (error) throw new ListingError(error.message, error);
+}
+
+function requirePhotos(count) {
+  if (count === 0) throw new ListingError('Please add at least one photo.', { code: 'photos_required', field: 'photos' });
+}
 
 function requireSubleaser(req, res, next) {
   if (req.auth.role !== 'subleaser') {
@@ -34,7 +51,19 @@ function escapeRegex(text) {
 function parseListing(req) {
   const data = JSON.parse(req.body.data || '{}');
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new ListingError('Invalid listing details');
+  // Reject blank numbers before Mongoose can cast whitespace to zero.
+  for (const [field, label] of Object.entries({
+    address: 'an address', bedrooms: 'the number of bedrooms', bathrooms: 'the number of bathrooms',
+    pricePerMonth: 'the monthly price', leaseOwner: 'the current lease owner',
+    availableFrom: 'an available starting date', availableUntil: 'an available until date',
+    description: 'a description',
+  })) {
+    if (data[field] == null || (typeof data[field] === 'string' && !data[field].trim())) {
+      throw new ListingError(`Enter ${label}`);
+    }
+  }
   if (typeof data.address !== 'string' || !data.address.trim() || data.address.length > 250) throw new ListingError('Enter an address of up to 250 characters');
+  if (typeof data.description !== 'string') throw new ListingError('Enter a description');
   if (data.propertyName !== undefined && (typeof data.propertyName !== 'string' || data.propertyName.length > 120)) throw new ListingError('Property name must be at most 120 characters');
   if (typeof data.availableFrom !== 'string' || typeof data.availableUntil !== 'string') throw new ListingError('Choose both availability dates');
   const availableFrom = new Date(data.availableFrom);
@@ -81,7 +110,7 @@ async function uploadPhotos(files) {
   return Promise.all(files.map(uploadPhoto));
 }
 
-function createPropertiesRouter({ resolveLocation = resolveListingLocation } = {}) {
+function createPropertiesRouter({ resolveLocation = resolveGeographicLocation, uploadFiles = uploadPhotos, removePhotos = deletePhotos } = {}) {
   const router = express.Router();
   router.use(requireAuth);
 
@@ -124,8 +153,10 @@ function createPropertiesRouter({ resolveLocation = resolveListingLocation } = {
 
     const apartment = new Apartment({ ...parseListing(req), owner: subleaser._id });
     await apartment.validate();
+    requirePhotos(req.files.length);
     apartment.location = await resolveLocation(apartment.address);
-    apartment.photos = await uploadPhotos(req.files);
+    requireVerifiedAddress(apartment.location);
+    apartment.photos = await uploadFiles(req.files);
     await apartment.save();
 
     subleaser.properties.push(apartment._id);
@@ -160,19 +191,23 @@ function createPropertiesRouter({ resolveLocation = resolveListingLocation } = {
 
     const removedPhotos = apartment.photos.filter((photo) => !keepIds.includes(photo.publicId));
     const changes = parseListing(req);
+    requirePhotos(keptPhotos.length + req.files.length);
     const previousRevision = apartment.revision ?? 0;
     const addressChanged = changes.address !== apartment.address;
     apartment.set(changes);
     await apartment.validate();
     // Optional explicit retry lets a caller recheck after configuring providers or policy.
     if (req.body.recheckLocation !== undefined && !['true', 'false'].includes(req.body.recheckLocation)) throw new ListingError('Invalid location recheck');
-    if (addressChanged || !apartment.location || req.body.recheckLocation === 'true') {
-      changes.location = await resolveLocation(apartment.address);
+    let location = apartment.location;
+    if (addressChanged || addressPublicationError(apartment.location) || req.body.recheckLocation === 'true') {
+      location = await resolveLocation(apartment.address);
+      changes.location = location;
       // Never leave old placeholder values attached to a new address.
       changes.coordinates = null;
       changes.distanceFromCampus = null;
     }
-    const addedPhotos = await uploadPhotos(req.files);
+    requireVerifiedAddress(location);
+    const addedPhotos = await uploadFiles(req.files);
     changes.photos = [...keptPhotos, ...addedPhotos];
     const updated = await Apartment.findOneAndUpdate(
       { _id: apartment._id, ...(previousRevision === 0
@@ -181,16 +216,19 @@ function createPropertiesRouter({ resolveLocation = resolveListingLocation } = {
       { $set: changes, $inc: { revision: 1 } }, { returnDocument: 'after', runValidators: true },
     );
     if (!updated) {
-      await deletePhotos(addedPhotos);
+      await removePhotos(addedPhotos);
       return res.status(409).json({ error: 'This listing changed while you were editing. Reload and try again.' });
     }
-    await deletePhotos(removedPhotos);
+    await removePhotos(removedPhotos);
 
     res.json(updated);
   });
 
   router.use((err, req, res, next) => {
-    if (err instanceof ListingError || err instanceof SearchError) {
+    if (err instanceof ListingError) {
+      return res.status(err.status).json({ error: err.message, code: err.code, field: err.field });
+    }
+    if (err instanceof SearchError) {
       return res.status(400).json({ error: err.message });
     }
     if (err instanceof mongoose.Error.ValidationError) {

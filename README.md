@@ -41,3 +41,13 @@ npm run lint --prefix client
 
 The backend suite uses its own disposable local MongoDB server and synthetic
 fixtures. It does not connect to the shared database or make live provider calls.
+
+## Listing validation
+
+Posting requires the required fields, description, at least one photo, and a
+server-side geographic address match. Geoapify building and amenity candidates
+are checked against the submitted address; postal deliverability is not claimed.
+See the [backend contract](server/README.md#listing-writes-and-location-meaning),
+[live UI review](docs/address-verification-ui-review-2026-10-21.md), and
+[October 22 demo inputs](docs/listing-demo-inputs-2026-10-22.json). The demo photo
+is included under `docs/demo-assets/`; keys and local review credentials are ignored.

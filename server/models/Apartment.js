@@ -10,6 +10,7 @@ const candidateSchema = new mongoose.Schema({
   latitude: { type: Number, required: true, min: -90, max: 90 },
   longitude: { type: Number, required: true, min: -180, max: 180 },
   formattedAddress: String, addressLine1: String, postcode: String,
+  houseNumber: String, street: String, city: String, stateCode: String, countryCode: String,
   precision: String, matchType: String,
   confidence: { type: Number, min: 0, max: 1 },
   buildingConfidence: { type: Number, min: 0, max: 1 },
@@ -17,7 +18,7 @@ const candidateSchema = new mongoose.Schema({
 const locationSchema = new mongoose.Schema({
   mapStatus: { type: String, enum: ['resolved', 'unresolved'], required: true },
   reason: String,
-  verificationStatus: { type: String, enum: ['verified_existing', 'unresolved', 'needs_review'], required: true },
+  verificationStatus: { type: String, enum: ['geographic_match', 'verified_existing', 'unresolved', 'needs_review'], required: true },
   coordinates: { type: pointSchema, default: null },
   distance: {
     type: new mongoose.Schema({
@@ -33,10 +34,11 @@ const locationSchema = new mongoose.Schema({
     error: String,
   },
   postal: {
-    status: { type: String, enum: ['deliverable', 'undeliverable', 'needs_review', 'provider_error', 'not_configured'] },
+    status: { type: String, enum: ['not_checked', 'deliverable', 'undeliverable', 'needs_review', 'provider_error', 'not_configured'] },
     deliverability: String, primaryLine: String, secondaryLine: String, lastLine: String, zipCode: String, error: String,
   },
   policyId: String,
+  selectedCandidateIndex: { type: Number, min: 0, default: null },
   checkedAt: Date,
 }, { _id: false });
 
@@ -49,7 +51,7 @@ const apartmentSchema = new mongoose.Schema(
     bathrooms: { type: Number, required: true, min: 0 },
     pricePerMonth: { type: Number, required: true, min: 0 },
     leaseOwner: { type: String, required: true, trim: true },
-    description: { type: String, trim: true, default: '' },
+    description: { type: String, required: true, trim: true },
     managementCompany: { type: String, trim: true, default: '' },
     // Calculated from availableFrom and availableUntil, e.g. "3 months, 2 weeks"
     subleaseLength: { type: String, default: '' },

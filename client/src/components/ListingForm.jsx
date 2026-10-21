@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { UTILITIES, toDateInputValue } from '../utils/format.js'
 
 const MAX_PHOTOS = 10
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024
+
+function RequiredLabel({ children }) {
+  return <span>{children} <span className="required-marker" aria-hidden="true">*</span></span>
+}
 
 function initialFields(listing, defaultLeaseOwner) {
   return {
@@ -33,13 +37,20 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
   const [existingPhotos, setExistingPhotos] = useState(listing?.photos ?? [])
   const [newPhotos, setNewPhotos] = useState([])
   const [error, setError] = useState('')
+  const [invalidFields, setInvalidFields] = useState([])
   const [saving, setSaving] = useState(false)
+  const errorRef = useRef(null)
+
+  useEffect(() => {
+    if (error) errorRef.current?.focus()
+  }, [error])
 
   const photoCount = existingPhotos.length + newPhotos.length
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target
     setFields({ ...fields, [name]: type === 'checkbox' ? checked : value })
+    setInvalidFields((current) => current.filter((field) => field !== name))
   }
 
   function toggleUtility(value) {
@@ -62,6 +73,7 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
       return
     }
     setError('')
+    setInvalidFields((current) => current.filter((field) => field !== 'photos'))
     setNewPhotos([
       ...newPhotos,
       ...files.map((file) => ({ file, preview: URL.createObjectURL(file) })),
@@ -80,6 +92,24 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    const controls = Array.from(e.currentTarget.elements).filter((control) => control.willValidate)
+    const missing = controls.filter((control) => control.required && !control.value.trim())
+    const invalid = controls.filter((control) => !control.validity.valid || missing.includes(control))
+    const missingPhotos = photoCount === 0
+    setInvalidFields([...invalid.map((control) => control.name), ...(missingPhotos ? ['photos'] : [])])
+    if (invalid.length || missingPhotos) {
+      setError(missingPhotos
+        ? (missing.length ? 'Please fill in all required fields and add at least one photo.' : 'Please add at least one photo.')
+        : missing.length ? 'Please fill in all required fields.' : 'Please check the highlighted fields.')
+      errorRef.current?.focus()
+      return
+    }
+    if (fields.availableUntil <= fields.availableFrom) {
+      setInvalidFields(['availableUntil'])
+      setError('Available until must be after available starting.')
+      errorRef.current?.focus()
+      return
+    }
     setSaving(true)
 
     const formData = new FormData()
@@ -91,14 +121,16 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
       await onSubmit(formData)
     } catch (err) {
       setError(err.message)
+      if (err.field) setInvalidFields([err.field])
       setSaving(false)
     }
   }
 
   return (
-    <form className="listing-form" onSubmit={handleSubmit}>
-      <fieldset>
-        <legend>Photos</legend>
+    <form className="listing-form" onSubmit={handleSubmit} noValidate>
+      <p className="form-hint"><span className="required-marker" aria-hidden="true">*</span> Required fields</p>
+      <fieldset aria-invalid={invalidFields.includes('photos') || undefined} aria-describedby="listing-photo-hint">
+        <legend><RequiredLabel>Photos</RequiredLabel></legend>
         <div className="photo-grid">
           {existingPhotos.map((photo) => (
             <div key={photo.publicId} className="photo-thumb">
@@ -123,14 +155,14 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
             </label>
           )}
         </div>
-        <p className="form-hint">Up to {MAX_PHOTOS} photos, 5 MB each.</p>
+        <p className="form-hint" id="listing-photo-hint">At least one photo is required. Up to {MAX_PHOTOS} photos, 5 MB each.</p>
       </fieldset>
 
       <fieldset>
         <legend>The place</legend>
         <label>
-          Address
-          <input name="address" value={fields.address} onChange={handleChange} required />
+          <RequiredLabel>Address</RequiredLabel>
+          <input name="address" value={fields.address} onChange={handleChange} required pattern=".*\S.*" maxLength={250} title="Enter an address, not just spaces" aria-invalid={invalidFields.includes('address') || undefined} />
         </label>
         <div className="form-row">
           <label>
@@ -143,18 +175,18 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
           {fields.listingType === 'room' && (
             <label>
               Number of roommates
-              <input type="number" name="roommates" min="0" value={fields.roommates} onChange={handleChange} />
+              <input type="number" name="roommates" min="0" value={fields.roommates} onChange={handleChange} aria-invalid={invalidFields.includes('roommates') || undefined} />
             </label>
           )}
         </div>
         <div className="form-row">
           <label>
-            Bedrooms
-            <input type="number" name="bedrooms" min="0" value={fields.bedrooms} onChange={handleChange} required />
+            <RequiredLabel>Bedrooms</RequiredLabel>
+            <input type="number" name="bedrooms" min="0" value={fields.bedrooms} onChange={handleChange} required aria-invalid={invalidFields.includes('bedrooms') || undefined} />
           </label>
           <label>
-            Bathrooms
-            <input type="number" name="bathrooms" min="0" step="0.5" value={fields.bathrooms} onChange={handleChange} required />
+            <RequiredLabel>Bathrooms</RequiredLabel>
+            <input type="number" name="bathrooms" min="0" step="0.5" value={fields.bathrooms} onChange={handleChange} required aria-invalid={invalidFields.includes('bathrooms') || undefined} />
           </label>
         </div>
         <div className="form-row">
@@ -189,21 +221,21 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
         <legend>Price &amp; dates</legend>
         <div className="form-row">
           <label>
-            Price per month ($)
-            <input type="number" name="pricePerMonth" min="0" value={fields.pricePerMonth} onChange={handleChange} required />
+            <RequiredLabel>Price per month ($)</RequiredLabel>
+            <input type="number" name="pricePerMonth" min="0" value={fields.pricePerMonth} onChange={handleChange} required aria-invalid={invalidFields.includes('pricePerMonth') || undefined} />
           </label>
           <label>
             Security deposit ($)
-            <input type="number" name="securityDeposit" min="0" value={fields.securityDeposit} onChange={handleChange} placeholder="Optional" />
+            <input type="number" name="securityDeposit" min="0" value={fields.securityDeposit} onChange={handleChange} placeholder="Optional" aria-invalid={invalidFields.includes('securityDeposit') || undefined} />
           </label>
         </div>
         <div className="form-row">
           <label>
-            Available starting
-            <input type="date" name="availableFrom" value={fields.availableFrom} onChange={handleChange} required />
+            <RequiredLabel>Available starting</RequiredLabel>
+            <input type="date" name="availableFrom" value={fields.availableFrom} onChange={handleChange} required aria-invalid={invalidFields.includes('availableFrom') || undefined} />
           </label>
           <label>
-            Available until
+            <RequiredLabel>Available until</RequiredLabel>
             <input
               type="date"
               name="availableUntil"
@@ -211,6 +243,7 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
               value={fields.availableUntil}
               onChange={handleChange}
               required
+              aria-invalid={invalidFields.includes('availableUntil') || undefined}
             />
           </label>
         </div>
@@ -237,8 +270,8 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
         <legend>Lease details</legend>
         <div className="form-row">
           <label>
-            Current owner of the lease
-            <input name="leaseOwner" value={fields.leaseOwner} onChange={handleChange} required />
+            <RequiredLabel>Current owner of the lease</RequiredLabel>
+            <input name="leaseOwner" value={fields.leaseOwner} onChange={handleChange} required pattern=".*\S.*" title="Enter the lease owner's name, not just spaces" aria-invalid={invalidFields.includes('leaseOwner') || undefined} />
           </label>
           <label>
             Lease management company
@@ -246,8 +279,8 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
           </label>
         </div>
         <label>
-          Description
-          <textarea name="description" rows="5" value={fields.description} onChange={handleChange} />
+          <RequiredLabel>Description</RequiredLabel>
+          <textarea name="description" rows="5" value={fields.description} onChange={handleChange} required aria-invalid={invalidFields.includes('description') || undefined} />
         </label>
         {listing && (
           <label>
@@ -260,11 +293,14 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
         )}
       </fieldset>
 
-      {error && <p className="form-error">{error}</p>}
-
-      <button type="submit" className="btn-primary" disabled={saving}>
-        {saving ? 'Saving…' : submitLabel}
-      </button>
+      <div className="listing-form-actions">
+        <div ref={errorRef} className="listing-submit-error" role="alert" tabIndex={-1}>
+          {error && <p className="form-error">{error}</p>}
+        </div>
+        <button type="submit" className="btn-primary" disabled={saving}>
+          {saving ? 'Saving…' : submitLabel}
+        </button>
+      </div>
     </form>
   )
 }

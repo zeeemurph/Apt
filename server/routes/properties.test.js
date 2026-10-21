@@ -9,21 +9,20 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 const { Apartment } = require('../models/Apartment');
 const { userModels } = require('../models/User');
 const { createPropertiesRouter } = require('./properties');
-const { geocode } = require('../utils/geocoding');
-const { verifyPostal } = require('../utils/postalVerification');
-const { resolveListingLocation } = require('../utils/listingLocation');
+const { fixtureAddress, fixtureLocation } = require('../test-support/locationFixtures');
+const { resolveGeographicLocation } = require('../utils/listingLocation');
+const { photoBytes, fixturePhoto } = require('../test-support/photoFixtures');
 
 let database, server, baseUrl, owner, token, viewerToken;
 let geoCalls = 0;
-let delayAddress = null, releaseDelayed, enteredDelayed;
-const fixtureAddress = '100 Synthetic Street, Example City, PA 00000';
+let photoUploads = 0, removedPhotoIds = [];
+let delayAddress = null, releaseDelayed, enteredDelayed, locationScenario;
 const baseListing = {
   address: fixtureAddress, bedrooms: 2, bathrooms: 1, pricePerMonth: 1000,
   leaseOwner: 'Synthetic Test Owner', availableFrom: '2026-11-01', availableUntil: '2027-05-01',
+  description: 'Synthetic listing used only for local tests.',
   listingType: 'entire', status: 'available', parking: false, petsAllowed: false,
 };
-const response = (payload) => async () => ({ ok: true, json: async () => payload });
-const policy = { id: 'test-only', minConfidence: 0.99, minBuildingConfidence: 0.99 };
 
 async function resolveLocation(address) {
   if (address === delayAddress) {
@@ -31,19 +30,16 @@ async function resolveLocation(address) {
     await new Promise((resolve) => { releaseDelayed = resolve; });
   }
   geoCalls++;
-  const failed = address.startsWith('No match');
-  const providerError = address.startsWith('Provider error');
-  return resolveListingLocation(address, {
-    policy,
-    geocodeAddress: (input) => geocode(input, { apiKey: 'fixture', fetchImpl: providerError ? async () => { throw new Error('synthetic provider outage'); } : response({ results: failed ? [] : [{
-      lat: 40.8, lon: -77.86, result_type: 'building', address_line1: '100 Synthetic Street', postcode: '00000',
-      rank: { confidence: 1, confidence_building_level: 1, match_type: 'full_match' },
-    }] }) }),
-    verifyAddress: (input) => verifyPostal(input, { apiKey: 'live_fixture', fetchImpl: response({
-      deliverability: failed ? 'undeliverable' : 'deliverable', primary_line: '100 SYNTHETIC STREET',
-      last_line: 'EXAMPLE CITY PA 00000', components: { zip_code: '00000' },
-    }) }),
-  });
+  if (locationScenario === 'no_evidence') return null;
+  if (locationScenario === 'geographic_only') {
+    return resolveGeographicLocation(address, { geocodeAddress: async () => (await fixtureLocation(address)).geocoding });
+  }
+  if (['geographic_amenity', 'geographic_wrong_number'].includes(locationScenario)) {
+    const evidence = (await fixtureLocation(address)).geocoding;
+    const candidate = { ...evidence.candidates[0], precision: 'amenity', ...(locationScenario === 'geographic_wrong_number' ? { houseNumber: '999999' } : {}) };
+    return resolveGeographicLocation(address, { geocodeAddress: async () => ({ status: 'multiple_candidates', candidates: [{ ...candidate, matchType: 'inner_part' }, candidate] }) });
+  }
+  return fixtureLocation(address, locationScenario);
 }
 
 before(async () => {
@@ -53,7 +49,15 @@ before(async () => {
   process.env.JWT_SECRET = 'synthetic-test-secret';
   const app = express();
   app.use(express.json());
-  app.use('/api/properties', createPropertiesRouter({ resolveLocation }));
+  app.use('/api/profile', require('./profile'));
+  app.use('/api/properties', createPropertiesRouter({
+    resolveLocation,
+    uploadFiles: async (files) => {
+      photoUploads += files.length;
+      return files.map((file, index) => ({ ...fixturePhoto, publicId: index === 0 ? 'fixture-photo' : `fixture-photo-${index + 1}` }));
+    },
+    removePhotos: async (photos) => { removedPhotoIds.push(...photos.map((photo) => photo.publicId)); },
+  }));
   app.use((error, req, res, next) => res.status(500).json({ error: 'Test server error', name: error.name }));
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -73,16 +77,20 @@ beforeEach(async () => {
   token = jwt.sign({ id: String(owner._id), role: 'subleaser' }, process.env.JWT_SECRET);
   viewerToken = jwt.sign({ id: String(new mongoose.Types.ObjectId()), role: 'sublessee' }, process.env.JWT_SECRET);
   geoCalls = 0;
+  photoUploads = 0;
+  removedPhotoIds = [];
   delayAddress = null;
+  locationScenario = 'verified';
 });
 
-async function request(suffix = '', { auth = token, data, method = 'GET', recheckLocation } = {}) {
+async function request(suffix = '', { auth = token, data, method = 'GET', recheckLocation, photos = method === 'POST' ? [photoBytes] : [], keepPhotos = ['fixture-photo'], photoType = 'image/png' } = {}) {
   const headers = auth ? { Authorization: `Bearer ${auth}` } : {};
   let body;
   if (data) {
     body = new FormData();
     body.set('data', JSON.stringify(data));
-    body.set('keepPhotos', '[]');
+    body.set('keepPhotos', JSON.stringify(keepPhotos));
+    photos.forEach((bytes) => body.append('photos', new Blob([bytes], { type: photoType }), 'synthetic.png'));
     if (recheckLocation !== undefined) body.set('recheckLocation', recheckLocation);
   }
   const result = await fetch(`${baseUrl}${suffix}`, { method, headers, body });
@@ -90,8 +98,40 @@ async function request(suffix = '', { auth = token, data, method = 'GET', rechec
 }
 
 async function seed(overrides = {}) {
-  return Apartment.create({ ...baseListing, owner: owner._id, ...overrides });
+  return Apartment.create({ ...baseListing, photos: [fixturePhoto], owner: owner._id, ...overrides });
 }
+
+test('geographic-only publication persists a listing and reuses its unchanged address on edit', async () => {
+  locationScenario = 'geographic_only';
+  const created = await request('', { method: 'POST', data: baseListing });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const saved = await Apartment.findById(created.body._id).select('+location');
+  assert.equal(saved.location.verificationStatus, 'geographic_match');
+  assert.equal(saved.location.postal.status, 'not_checked');
+  assert.equal(saved.location.mapStatus, 'resolved');
+  assert.equal(geoCalls, 1);
+  const edited = await request(`/${saved._id}`, { method: 'PUT', data: { ...baseListing, description: 'Updated synthetic listing.' } });
+  assert.equal(edited.status, 200, JSON.stringify(edited.body));
+  assert.equal(geoCalls, 1);
+});
+
+test('a matching amenity can publish despite a weaker alternative; wrong building numbers cannot upload or save', async () => {
+  locationScenario = 'geographic_wrong_number';
+  const rejected = await request('', { method: 'POST', data: baseListing });
+  assert.equal(rejected.status, 422);
+  assert.equal(photoUploads, 0);
+  assert.equal(await Apartment.countDocuments(), 0);
+  assert.equal((await userModels.subleaser.findById(owner._id)).properties.length, 0);
+  locationScenario = 'geographic_amenity';
+  const created = await request('', { method: 'POST', data: baseListing });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const saved = await Apartment.findById(created.body._id).select('+location');
+  assert.equal(saved.location.verificationStatus, 'geographic_match');
+  assert.equal(saved.location.selectedCandidateIndex, 1);
+  assert.equal(saved.location.geocoding.candidates[1].precision, 'amenity');
+  assert.equal(saved.location.geocoding.candidates[1].houseNumber, '100');
+  assert.equal(saved.location.postal.status, 'not_checked');
+});
 
 test('listing creation persists provider results; search exposes only card and map fields', async () => {
   const created = await request('', { method: 'POST', data: { ...baseListing, propertyName: 'Synthetic House', propertyType: 'house' } });
@@ -164,7 +204,39 @@ test('unauthenticated, unauthorized and invalid requests fail before providers r
   assert.equal(geoCalls, 0);
 });
 
-test('edits preserve metadata, ignore client-supplied verification and clear stale pins', async () => {
+test('required listing fields reject missing, blank and null values on create and edit', async () => {
+  const existing = await seed();
+  const before = await Apartment.findById(existing._id).lean();
+  const required = ['address', 'bedrooms', 'bathrooms', 'pricePerMonth', 'leaseOwner', 'availableFrom', 'availableUntil', 'description'];
+  for (const field of required) {
+    for (const value of [undefined, '', null, '   ']) {
+      const data = { ...baseListing, [field]: value };
+      for (const [method, suffix] of [['POST', ''], ['PUT', `/${existing._id}`]]) {
+        const result = await request(suffix, { method, data });
+        assert.equal(result.status, 400, `${method}: ${field} = ${JSON.stringify(value)}`);
+      }
+    }
+  }
+  assert.equal(geoCalls, 0, 'Invalid input must be rejected before providers run');
+  assert.equal(await Apartment.countDocuments(), 1);
+  assert.deepEqual(await Apartment.findById(existing._id).lean(), before);
+  assert.equal((await userModels.subleaser.findById(owner._id)).properties.length, 0);
+});
+
+test('a minimal listing accepts zero numeric values and optional details stay optional', async () => {
+  const data = { ...baseListing, bedrooms: 0, bathrooms: 0, pricePerMonth: 0 };
+  const created = await request('', { method: 'POST', data });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const edited = await request(`/${created.body._id}`, { method: 'PUT', data });
+  assert.equal(edited.status, 200, JSON.stringify(edited.body));
+  for (const field of ['bedrooms', 'bathrooms', 'pricePerMonth']) assert.equal(edited.body[field], 0);
+  assert.equal(edited.body.photos.length, 1);
+  assert.equal(edited.body.securityDeposit, null);
+  assert.equal(edited.body.managementCompany, '');
+  assert.equal(edited.body.description, data.description);
+});
+
+test('edits preserve metadata and ignore client-supplied verification; invalid address edits leave storage unchanged', async () => {
   const created = (await request('', { method: 'POST', data: { ...baseListing, propertyName: 'Original', propertyType: 'house', location: { verificationStatus: 'forged' } } })).body;
   const updated = await request(`/${created._id}`, { method: 'PUT', data: { ...baseListing, pricePerMonth: 1100 } });
   assert.equal(updated.status, 200, JSON.stringify(updated.body));
@@ -172,13 +244,51 @@ test('edits preserve metadata, ignore client-supplied verification and clear sta
   assert.equal(updated.body.propertyType, 'house');
   assert.equal(updated.body.location, undefined);
   assert.equal(geoCalls, 1);
-  const changed = await request(`/${created._id}`, { method: 'PUT', data: { ...baseListing, address: 'No match synthetic address' } });
-  assert.equal(changed.status, 200, JSON.stringify(changed.body));
+  locationScenario = 'no_match';
+  const changed = await request(`/${created._id}`, { method: 'PUT', data: { ...baseListing, address: 'No match synthetic address', location: { verificationStatus: 'verified_existing' } } });
+  assert.equal(changed.status, 422, JSON.stringify(changed.body));
   assert.equal(geoCalls, 2);
   const item = (await request('/search')).body.items[0];
-  assert.equal(item.coordinates, null);
-  assert.equal(item.distance, null);
-  assert.equal(item.verificationStatus, 'unresolved');
+  assert.equal(item.address, baseListing.address);
+  assert.equal(item.pricePerMonth, 1100);
+  assert.deepEqual(item.coordinates, { latitude: 40.8, longitude: -77.86 });
+  assert.equal(item.verificationStatus, 'verified_existing');
+});
+
+test('creation requires an uploaded photo, ignores forged stored photos, and rejects non-image files', async () => {
+  for (const options of [{ photos: [] }, { photos: [photoBytes], photoType: 'text/plain' }]) {
+    const result = await request('', { method: 'POST', data: { ...baseListing, photos: [fixturePhoto] }, ...options });
+    assert.equal(result.status, 400);
+    assert.equal(result.body.code, 'photos_required');
+    assert.equal(result.body.field, 'photos');
+    assert.equal(result.body.error, 'Please add at least one photo.');
+  }
+  assert.equal(geoCalls, 0);
+  assert.equal(photoUploads, 0);
+  assert.equal(await Apartment.countDocuments(), 0);
+  assert.equal((await userModels.subleaser.findById(owner._id)).properties.length, 0);
+});
+
+test('editing must retain or replace a photo; removing the last one cannot change stored data', async () => {
+  const existing = await seed({ location: await fixtureLocation(fixtureAddress) });
+  const before = await Apartment.findById(existing._id).lean();
+  for (const keepPhotos of [[], ['not-this-listings-photo']]) {
+    const rejected = await request(`/${existing._id}`, { method: 'PUT', data: baseListing, keepPhotos });
+    assert.equal(rejected.status, 400);
+    assert.equal(rejected.body.field, 'photos');
+  }
+  assert.deepEqual(await Apartment.findById(existing._id).lean(), before);
+  assert.equal(geoCalls, 0);
+  assert.equal(photoUploads, 0);
+  assert.deepEqual(removedPhotoIds, []);
+  const kept = await request(`/${existing._id}`, { method: 'PUT', data: baseListing });
+  assert.equal(kept.status, 200);
+  assert.equal(kept.body.photos.length, 1);
+  const replaced = await request(`/${existing._id}`, { method: 'PUT', data: baseListing, keepPhotos: [], photos: [photoBytes] });
+  assert.equal(replaced.status, 200);
+  assert.equal(replaced.body.photos.length, 1);
+  assert.equal(photoUploads, 1);
+  assert.deepEqual(removedPhotoIds, ['fixture-photo']);
 });
 
 test('a delayed address lookup cannot overwrite a newer edit', async () => {
@@ -187,14 +297,14 @@ test('a delayed address lookup cannot overwrite a newer edit', async () => {
   const entered = new Promise((resolve) => { enteredDelayed = resolve; });
   const slow = request(`/${created._id}`, { method: 'PUT', data: { ...baseListing, address: delayAddress } });
   await entered;
-  const fast = await request(`/${created._id}`, { method: 'PUT', data: { ...baseListing, address: 'No match newer address' } });
+  const fast = await request(`/${created._id}`, { method: 'PUT', data: { ...baseListing, address: 'Newer synthetic address' } });
   releaseDelayed();
   const stale = await slow;
   assert.equal(fast.status, 200);
   assert.equal(stale.status, 409);
   const saved = await Apartment.findById(created._id).select('+location');
-  assert.equal(saved.address, 'No match newer address');
-  assert.equal(saved.location.coordinates, null);
+  assert.equal(saved.address, 'Newer synthetic address');
+  assert.deepEqual(saved.location.coordinates.toObject(), { latitude: 40.8, longitude: -77.86 });
 });
 
 test('distance sorting puts unknowns last and distance filters exclude unknowns', async () => {
@@ -210,14 +320,22 @@ test('distance sorting puts unknowns last and distance filters exclude unknowns'
   assert.equal(filters.distance.unit, 'miles');
 });
 
-test('provider outages keep listings searchable without false pins or verification', async () => {
-  const result = await request('', { method: 'POST', data: { ...baseListing, address: 'Provider error synthetic address' } });
-  assert.equal(result.status, 201);
-  const saved = await Apartment.findById(result.body._id).select('+location');
-  assert.equal(saved.location.geocoding.status, 'provider_error');
-  const item = (await request('/search')).body.items[0];
-  assert.equal(item.coordinates, null);
-  assert.equal(item.verificationStatus, 'unresolved');
+test('unverified addresses cannot create listings or change an existing listing, even with forged evidence', async () => {
+  const existing = await seed({ location: await fixtureLocation(fixtureAddress) });
+  const before = await Apartment.findById(existing._id).lean();
+  for (const scenario of ['no_match', 'ambiguous', 'street', 'low_confidence', 'postal_conflict', 'missing_unit', 'undeliverable', 'provider_error', 'postal_error', 'not_configured', 'policy_missing', 'no_evidence']) {
+    locationScenario = scenario;
+    const data = { ...baseListing, address: 'Rejected synthetic address', location: { verificationStatus: 'verified_existing' }, pricePerMonth: 1200 };
+    for (const [method, suffix] of [['POST', ''], ['PUT', `/${existing._id}`]]) {
+      const result = await request(suffix, { method, data });
+      assert.equal(result.status, ['provider_error', 'postal_error', 'not_configured', 'policy_missing', 'no_evidence'].includes(scenario) ? 503 : 422, `${method}: ${scenario}`);
+      assert.equal(result.body.field, 'address');
+      assert.match(result.body.error, /Address couldn't be verified/);
+    }
+  }
+  assert.equal(await Apartment.countDocuments(), 1);
+  assert.deepEqual(await Apartment.findById(existing._id).lean(), before);
+  assert.equal((await userModels.subleaser.findById(owner._id)).properties.length, 0);
 });
 
 test('owner can explicitly retry location lookup and other owners cannot edit it', async () => {
@@ -235,11 +353,12 @@ test('typed location schema rejects invalid coordinates and property types', asy
   location.coordinates.latitude = 91;
   await assert.rejects(() => seed({ location }), mongoose.Error.ValidationError);
   await assert.rejects(() => seed({ propertyType: 'castle' }), mongoose.Error.ValidationError);
+  await assert.rejects(() => seed({ description: '   ' }), mongoose.Error.ValidationError);
 });
 
 test('legacy documents without revision can be edited and gain an atomic revision', async () => {
   const record = await Apartment.collection.insertOne({ ...baseListing, owner: owner._id });
-  const updated = await request(`/${record.insertedId}`, { method: 'PUT', data: baseListing });
+  const updated = await request(`/${record.insertedId}`, { method: 'PUT', data: baseListing, photos: [photoBytes] });
   assert.equal(updated.status, 200, JSON.stringify(updated.body));
   const saved = await Apartment.findById(record.insertedId).select('+revision +location');
   assert.equal(saved.revision, 1);

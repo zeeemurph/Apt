@@ -26,10 +26,10 @@ configuration, and run `npm run dev`. The existing models use databases named
 `Properties` and `Users` on that server, regardless of the database named in the
 connection URI. Use a separate MongoDB server for disposable development data.
 
-Provider keys remain server-side. Missing keys produce `not_configured` evidence;
-listing creation still works. Lob requires a live key because its test keys return
-canned responses. Each provider call has an eight-second timeout; the two checks
-run concurrently. No provider calls occur during search or filter reads.
+Provider keys remain server-side. Listing writes currently require **Geoapify only**;
+a missing Geoapify key blocks them. Lob is used only by the independent combined
+module and requires a live key there because test keys return canned responses.
+Provider calls have an eight-second timeout. Search/filter reads call neither.
 
 ## Folder conventions
 
@@ -110,6 +110,113 @@ preserved. The new frontend will use `/search` and `/filters` after approval.
 
 ## Listing writes and location meaning
 
+POST and complete-form PUT requests require `address`, `bedrooms`, `bathrooms`,
+`pricePerMonth`, `leaseOwner`, `availableFrom`, `availableUntil`, and `description`.
+Missing, null, empty and whitespace-only entries return HTTP 400 before provider
+calls or storage changes. Description must be text. Zero numeric values remain
+valid under the existing schema; the end date must be after the start date.
+
+At least one photo is also mandatory: POST requires an accepted multipart `photos`
+file, and PUT requires at least one actual kept photo or accepted new file. An
+empty final photo set returns HTTP 400 with `code: photos_required`, `field: photos`
+and “Please add at least one photo.” before location checks, uploads or writes.
+Forged `data.photos` and unknown `keepPhotos` IDs cannot satisfy this requirement.
+The 10-photo / 5-MB-per-file limits remain. Rejected removal of the last photo does
+not change the database or delete stored images. Legacy photoless records remain
+readable but need a photo before an edit can save. Enforcement is in the multipart
+write routes, where kept photos and actual upload files can be counted together.
+
+`createPropertiesRouter` accepts optional `uploadFiles(files)` and
+`removePhotos(photos)` adapters for deterministic tests and the local demo.
+Production defaults retain the existing Cloudinary behavior and credentials.
+
+### Current geographic-only posting decision (October 21)
+
+Jacob subsequently requested that only Geoapify be required for now. The router's
+default resolver is `resolveGeographicLocation(address, {geocodeAddress?, policy?})`.
+It makes one geographic request and never calls Lob. The interim code-defined
+`geographic-building-amenity-v2` policy accepts valid-coordinate `building` or
+`amenity` candidates with `full_match`, overall/building confidence both 1.0,
+and agreeing house number, street, city, state, ZIP5 and US country. Common street
+suffix/direction abbreviations are normalized. The supported submitted format is
+`[optional place name] number street [unit], city, ST ZIP`; unknown components stay
+unresolved. Unit existence/deliverability is not checked. Strong exact candidates
+are filtered before ambiguity is assessed, so weaker/different-address alternatives
+do not hide a qualifying location. Exactly coincident qualifying records can be
+one location, preferring building there; distinct qualifying coordinates still block.
+No geographic distance threshold silently merges locations. Pure assessment is in
+`utils/geographicAcceptance.js`, separate from provider translation. The schema now
+preserves returned address components and the chosen `selectedCandidateIndex`. Posting does not
+depend on the combined module's blank `GEO_*` environment policy settings.
+
+Success stores `verificationStatus: geographic_match`, `postal.status: not_checked`,
+the geographic evidence, policy ID, timestamp, map coordinates and campus distance.
+It does not claim postal deliverability or verified existence. The publication gate
+accepts this resolved geographic result or an existing `verified_existing` result.
+No match, ambiguity, partial/coarse/weak matches return 422; missing Geoapify setup
+or provider errors return 503. Missing setup and temporary outages have distinct
+display messages. The existing client shows either beside submit and highlights
+Address. Address changes still check again; accepted unchanged evidence can be reused.
+Client-supplied evidence cannot bypass this server check. Required fields/photos
+and the pre-upload/write rejection ordering remain unchanged.
+
+The location schema adds `geographic_match` and postal `not_checked`; search passes
+through the distinct verification status and resolved map information. The independent
+`resolveListingLocation` combined module and its definition of `verified_existing`
+are unchanged. Returning to required postal verification would be a separate policy
+change, not an automatic consequence of configuring a Lob key.
+
+**42 backend tests pass**, including building/amenity success, weaker alternatives,
+component mismatches despite perfect scores, coincident versus distinct locations,
+no postal invocation, evidence persistence, upload/write rejection ordering and edit
+reuse. The [live UI review](../docs/address-verification-ui-review-2026-10-21.md)
+records the first 14 ads and the subsequent retries: all four geographic failures
+now have passing submissions, with an explicit ZIP correction for East Side and
+complex-name addition for Alight. Four fabricated/altered-address controls were
+rejected; another hit a provider timeout and safely blocked. Two source-date
+failures remain unresolved. Four new imports raised the configured team database
+to **14 listings**, including **12 source imports**, all with source labels and
+hosted photos. Postal deliverability, source availability and permission to sublet
+remain unconfirmed. [Exact October 22 demo inputs](../docs/listing-demo-inputs-2026-10-22.json)
+include a live-confirmed passing amenity address and repeatedly rejected fake address.
+
+### Earlier combined-check gate and module evidence
+
+Before that later instruction, writes required server-generated
+`verificationStatus: verified_existing`. `utils/listingPublication.js` consumes the
+normalized location result independently of provider parsing. A successful check
+means the existing geographic acceptance policy passed and postal deliverability
+agrees. No match, ambiguity, coarse/weak matches, postal rejection/corrections or
+conflicts return **422** with `code: address_not_verified`. Missing providers,
+missing geographic acceptance policy, provider errors or missing evidence return
+**503** with `code: address_verification_unavailable`. Both responses include
+`field: address` and an “Address couldn't be verified…” message safe for display.
+Unavailable verification does not mean the address is nonexistent.
+
+The gate runs before photo upload, listing save, owner-property links and photo
+deletion. Rejected edits preserve all stored listing fields and prior location
+evidence. Client-supplied verification cannot bypass it. An unchanged address with
+previously verified evidence reuses it; an unverified/legacy address is retried on
+each valid save. Explicit `recheckLocation=true` still forces a new check. This is
+not a periodic revalidation or backfill of existing available listings.
+
+October 21 verification: all 32 backend tests pass, including photo-free creation
+and non-image rejection, keeping/replacing an image, last-photo removal rejection,
+and each of the eight
+required fields on POST/PUT, verified creation, no-match/ambiguous/coarse/weak
+results, postal conflicts and unit corrections, either provider's outage, missing
+configuration/policy/evidence, forged client evidence, unchanged storage after
+rejection, and concurrent edits. Providers are mocked; MongoDB is disposable.
+The [client handoff](../client/README.md#required-listing-fields-october-21-2026)
+records the actual browser button-click tests and reproducible listing demo.
+These route/browser cases used mocked providers and no shared-database writes.
+A separate live Geoapify check on October 21 returned `no_match` for one synthetic
+nonsense address; composed verification remained unresolved and the publication
+gate rejected it. Postal status was `not_configured`, so no live Lob check or
+positive live acceptance is claimed. At that earlier stage the normal server needed a live
+`LOB_LIVE_API_KEY` and a documented `GEO_POLICY_ID` / confidence policy before
+legitimate live addresses can pass. Credentials were not printed or changed.
+
 Existing multipart POST/PUT requests retain their `data` JSON and photo fields.
 `data` optionally accepts `propertyName` (up to 120 characters) and `propertyType`
 (`apartment`, `house`, `townhouse`, `condo`, `other`, or null). `listingType` continues
@@ -120,8 +227,9 @@ The current forms do not yet expose the new fields.
 Location evidence is server-owned. Client-supplied coordinates, location,
 verification, distance and revision fields are ignored. Creation checks the address
 after normal listing validation. An address change checks the new address and
-replaces all old location evidence. An unchanged address reuses existing evidence.
-Legacy records without evidence are checked on their next valid edit. An owner
+replaces all old location evidence only after successful verification. An unchanged
+address reuses previously verified evidence. Legacy or unverified records are
+checked on their next otherwise valid edit and cannot save if verification fails. An owner
 can explicitly retry an unchanged address by sending multipart
 `recheckLocation=true` alongside the normal complete edit form, including kept
 photo IDs. This is useful after configuring keys or changing policy.
@@ -162,7 +270,11 @@ proof that every address component is correct.
 
 ## Compatibility and rollout
 
-Schema changes are additive. Old `coordinates`/`distanceFromCampus` placeholders
+The October 21 write contract is stricter: description is now required, and
+unverified addresses cannot be saved. Existing records remain readable; older
+records without descriptions need one on edit, and unverified records must pass
+verification before an edit can save (including status changes). No migration was
+run. Old `coordinates`/`distanceFromCampus` placeholders
 remain readable to legacy consumers but the new search endpoint never trusts them.
 Absent property names fall back to addresses; absent property types and location
 evidence remain unknown. No destructive migration or shared-data backfill was run.
@@ -200,14 +312,32 @@ Production confidence policy and user-facing verification wording remain open.
 No manual candidate-resolution UI is implemented yet; uncertain results remain
 unresolved rather than silently selecting a candidate.
 
-Provider references checked October 10, 2026:
+Provider references checked October 10, 2026 (Geoapify response fields and Lob
+deliverability semantics rechecked October 21 for the posting gate):
 
 - [Geoapify forward geocoding](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/)
 - [Lob US verification API](https://docs.lob.com/#tag/US-Verifications)
+- [Lob deliverability guidance](https://help.lob.com/print-and-mail/building-a-mail-strategy/managing-mail-settings)
 - [Lob API key behavior](https://help.lob.com/account-management/api-keys)
 - [MongoDB test binary configuration](https://typegoose.github.io/mongodb-memory-server/docs/api/config-options/)
 
-## Integrated browser demo
+## Listing-validation browser demo
+
+Run `npm run build --prefix client` from `Apt/`, then `npm run dev:listing-demo`
+from `server/`. It serves the built app on loopback port 5181 with real routes and
+a fresh disposable MongoDB. Sign in as `listing-demo` / `local-demo-only`. It uses
+`test-support/locationFixtures.js` to supply deterministic geographic/postal API
+responses through the real adapters and acceptance policy. It never loads `.env`,
+uses a shared database or calls live providers. Demo photo uploads stay local: image bytes are stored as data URLs in its
+disposable database through the injected photo adapter. No Cloudinary uploads
+or deletions occur.
+The exact address `100 Synthetic Street, Example City, PA 00000` passes;
+`Provider error synthetic address` simulates a provider outage; all other text
+returns no match. The test-only confidence policy is not a production decision.
+The local-only `/api/demo/evidence` count endpoint helps prove failed submissions
+do not save records. Stop the process to discard all demo data.
+
+## Integrated search browser demo
 
 Run `npm run dev:search-demo` here with port 5000 free, and `npm run dev` in
 `client/`. Sign in as `search-demo` / `local-demo-only` and open `/browse`.

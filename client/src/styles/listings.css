@@ -211,12 +211,48 @@ a.btn-primary {
   color: #555555;
 }
 
+.listing-form .required-marker {
+  color: #dc143c;
+  font-weight: 700;
+}
+
 .form-error {
   color: #b00020;
 }
 
 .listing-form .btn-primary {
   align-self: flex-start;
+}
+
+.listing-form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.listing-submit-error:empty {
+  display: none;
+}
+
+.listing-submit-error {
+  padding: 0.85rem 1rem;
+  border: 1px solid #b00020;
+  border-radius: 6px;
+  background: #fff5f7;
+  scroll-margin-block: 1rem;
+}
+
+.listing-submit-error:focus {
+  outline: 2px solid #b00020;
+  outline-offset: 2px;
+}
+
+.listing-submit-error .form-error {
+  margin: 0;
+}
+
+.app-shell .listing-form [aria-invalid='true'] {
+  border-color: #b00020;
 }
 
 .photo-grid {
