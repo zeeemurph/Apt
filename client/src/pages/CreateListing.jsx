@@ -16,8 +16,7 @@ function CreateListing() {
 
   return (
     <section className="listing-page">
-      <p className="eyebrow">POST YOUR PLACE</p>
-      <h1>Create a Listing</h1>
+      <h1>Post Your Listing</h1>
       <p className="page-intro">Share the space, dates, and details that will help someone find their next home.</p>
       <ListingForm defaultLeaseOwner={user.name} submitLabel="Post Listing" onSubmit={handleSubmit} />
     </section>

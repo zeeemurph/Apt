@@ -33,7 +33,6 @@ function Profile() {
 
   return (
     <section className="profile">
-      <p className="eyebrow">YOUR ACCOUNT</p>
       <div className="profile-header">
         <div className="profile-avatar" aria-hidden="true">
           {user.name.charAt(0).toUpperCase()}
@@ -52,7 +51,7 @@ function Profile() {
         <div className="profile-properties">
           <div className="profile-properties-header">
             <h2>My Properties</h2>
-            <Link to="/create" className="btn-primary">Create Listing</Link>
+            <Link to="/create" className="btn-primary">Post a Listing</Link>
           </div>
           {!profile && !error && <p>Loading…</p>}
           {profile && profile.properties.length === 0 && (

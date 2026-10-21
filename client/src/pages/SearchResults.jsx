@@ -70,7 +70,7 @@ export default function SearchResults({ loadSearch, preview = false }) {
   return (
     <main className="search-results">
       {preview && <div className="sr-preview-banner"><span><strong>Design preview</strong> Sample listings, photos and map locations.</span><label>Preview state<select aria-label="Preview state" value={params.get('previewState') ?? ''} onChange={(e) => changeFilter('previewState', e.target.value)}><option value="">Normal</option><option value="loading">Loading</option><option value="empty">No results</option><option value="error">Error</option></select></label></div>}
-      <header className="sr-page-header"><div><p className="sr-eyebrow">STATE COLLEGE, PA</p><h1>A place for your next chapter.</h1><p>Find a sublet that fits your semester.</p></div><span className="sr-area-label"><SearchIcon name="pin" size={18} />Near Penn State</span></header>
+      <header className="sr-page-header"><div><h1>A place for your next chapter.</h1><p>Find a sublet that fits your semester.</p></div><span className="sr-area-label"><SearchIcon name="pin" size={18} />Near Penn State</span></header>
       <section className="sr-search-tools" aria-label="Search and filter listings">
         <form className="sr-search-form" key={params.get('q') ?? ''} onSubmit={(e) => { e.preventDefault(); changeFilter('q', new FormData(e.currentTarget).get('q').trim()) }}><SearchIcon name="search" /><input type="search" name="q" aria-label="Search by location or property name" placeholder="Search by location or property name" defaultValue={params.get('q') ?? ''} /><button type="submit">Search</button></form>
         <SearchFilters params={params} filters={current?.filters ?? emptyFilters} onChange={changeFilter} onClear={clearFilters} />

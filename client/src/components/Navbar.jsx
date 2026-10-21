@@ -13,7 +13,7 @@ function Navbar() {
         <span>Nittany Leasing</span>
       </Link>
       <div className="navbar-links">
-        {user?.role === 'subleaser' && <Link to="/create">Create</Link>}
+        {user?.role === 'subleaser' && <Link to="/create">Post a Listing</Link>}
         <Link to="/browse">Browse</Link>
         <a href="/#how-it-works">How it works</a>
         {user ? (

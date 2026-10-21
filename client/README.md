@@ -26,6 +26,20 @@ or shared database integration evidence is claimed.
 
 # Apt client
 
+## Listing wording and headings (October 21, 2026)
+
+Listing entry links now say **Post a Listing**, and `/create` is headed
+**Post Your Listing** with the existing **Post Listing** submit button.
+Decorative eyebrow labels have been removed from listing forms, account pages,
+browse/search preview, and landing sections/cards, with unused styles removed.
+The existing subleaser access restriction and listing request contract are unchanged.
+
+Verification: client production build, lint, and `git diff --check` pass.
+Browser review against the disposable demo confirmed the posting form and its
+navigation/profile links, landing headings, browse, and sign-in page. No browser
+errors or warnings were reported. Submission and uploads were not retested for
+this text/style change; the demo blocks listing writes.
+
 ## Integrated search
 
 The authenticated `/browse` route now uses the reviewed search UI. Its loader in

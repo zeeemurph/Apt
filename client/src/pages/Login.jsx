@@ -52,7 +52,6 @@ function Login() {
 
   return (
     <section className="auth">
-      <p className="eyebrow">YOUR NITTANY LEASING ACCOUNT</p>
       <h1>{isSignup ? 'Create an Account' : 'Sign In'}</h1>
 
       <p className="page-intro">{isSignup ? "Make room for your next chapter in State College." : "Welcome back. Your next place is waiting."}</p>

@@ -37,7 +37,6 @@ function EditListing() {
 
   return (
     <section className="listing-page">
-      <p className="eyebrow">MANAGE YOUR PLACE</p>
       <h1>Edit Listing</h1>
       <p className="page-intro">Keep your photos, availability, and lease details up to date.</p>
       {content}

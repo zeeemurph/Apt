@@ -21,7 +21,6 @@ h3 { font-size: 18px; font-weight: 650; }
 .btn-primary:hover { background: #0d3262; }
 .btn-outline { background: #fff; color: #14478a; }
 .btn-outline:hover { background: #f0f6fb; }
-.eyebrow { color: #50769a; font-size: 10px; letter-spacing: 2px; font-weight: 700; margin-bottom: 10px; }
 .page-intro { color: #586b7a; margin: -12px 0 30px; max-width: 600px; }
 .back-link { display: inline-block; margin-bottom: 24px; font-size: 12px; text-decoration: none; }
 .site-footer { display: flex; align-items: center; gap: 24px; margin-top: auto; padding: 16px 40px; border-top: 1px solid #e6ecf0; }
@@ -36,10 +35,9 @@ h3 { font-size: 18px; font-weight: 650; }
 .hero-film iframe { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max(100cqw, 177.78cqh); height: max(100cqh, 56.25cqw); border: 0; pointer-events: none; }
 .hero-film-shade { background: linear-gradient(90deg, #071d35b8 0%, #071d3540 80%), linear-gradient(0deg, #071d3580, transparent 35%); }
 .hero-heading { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 40px 7%; }
-.hero .eyebrow { color: #dfebf7; margin-bottom: 20px; }
 .hero h1 { color: #fff; font-size: clamp(40px, 5.5vw, 82px); line-height: 1.06; letter-spacing: -2px; text-shadow: 0 2px 20px #071d3530; }
 .hero h1 span { color: #e3effb; }
-.hero-heading > p:not(.eyebrow) { color: #f0f5fa; font-size: 16px; margin: 24px 0; line-height: 1.7; max-width: 500px; }
+.hero-heading > p { color: #f0f5fa; font-size: 16px; margin: 24px 0; line-height: 1.7; max-width: 500px; }
 .hero-cta { display: inline-flex; gap: 30px; align-items: center; padding: 13px 22px; border-radius: 6px; background: #fff; color: #153c63; text-decoration: none; font-weight: 650; }
 .hero-cta:hover { background: #e3effb; }
 .hero-bottom { position: absolute; bottom: 22px; left: 40px; right: 40px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -47,7 +45,7 @@ h3 { font-size: 18px; font-weight: 650; }
 .hero-bottom button { display: inline-flex; align-items: center; gap: 9px; padding: 8px 13px; border: 1px solid #ffffff80; border-radius: 5px; background: #071d3560; color: #fff; font-size: 11px; white-space: nowrap; }
 .landing-search { display: flex; align-items: center; gap: 40px; justify-content: space-between; padding: 35px 0 40px; border-bottom: 1px solid #e6ecf0; }
 .landing-search h2 { font-size: 23px; margin-bottom: 9px; }
-.landing-search p:not(.eyebrow), .landing-post p:not(.eyebrow) { color: #637889; font-size: 13px; }
+.landing-search p, .landing-post p { color: #637889; font-size: 13px; }
 .search-bar { display: flex; align-items: center; gap: 10px; border: 1px solid #becdda; border-radius: 8px; padding: 7px; width: 100%; max-width: 540px; }
 .search-bar-input { min-width: 0; flex: 1; padding: 10px; border: 0; color: #233c53; background: #fff; }
 .search-bar-button { white-space: nowrap; }
@@ -55,8 +53,7 @@ h3 { font-size: 18px; font-weight: 650; }
 .section-heading { margin-bottom: 28px; }
 .guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .guide-grid article { padding: 25px; border: 1px solid #dce4eb; border-radius: 10px; }
-.guide-grid article > span { font-size: 10px; color: #537aa0; letter-spacing: 1px; font-weight: 650; }
-.guide-grid h3 { margin: 20px 0 12px; }
+.guide-grid h3 { margin: 0 0 12px; }
 .guide-grid p { color: #637889; font-size: 13px; max-width: 340px; }
 .landing-post { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 32px; margin-bottom: 45px; border: 1px solid #dce4eb; border-radius: 10px; background: #f6f9fc; }
 .landing-post h2 { margin-bottom: 10px; }
@@ -96,8 +93,8 @@ h3 { font-size: 18px; font-weight: 650; }
 @media (max-width: 1000px) { .navbar { padding: 20px 24px; } .landing { padding: 0 24px; } .landing-search { flex-direction: column; align-items: stretch; gap: 22px; } .search-bar { max-width: none; } .hero { margin-inline: -24px; } }
 @media (max-width: 700px) {
  .navbar { padding: 16px; flex-wrap: wrap; gap: 14px; } .navbar-logo { font-size: 17px; } .navbar-links { gap: 14px; font-size: 12px; } .navbar-links .linkButton { font-size: 12px; padding: 6px 10px; }
- .landing { padding: 0 16px; } .hero { margin-inline: -16px; height: 520px; } .hero-heading { padding: 35px 24px 70px; } .hero h1 { font-size: clamp(38px, 7vw, 50px); letter-spacing: -1.3px; } .hero-heading > p:not(.eyebrow) { font-size: 13px; margin: 20px 0; } .hero .eyebrow { font-size: 9px; margin-bottom: 16px; } .hero-bottom { left: 24px; right: 24px; bottom: 18px; } .hero-bottom > a { max-width: 190px; font-size: 9px; }
- .search-bar { flex-wrap: wrap; } .search-bar-input { flex-basis: 100%; } .search-bar-button { width: 100%; } .guide-grid { grid-template-columns: 1fr; gap: 12px; } .guide-grid article { padding: 22px; } .guide-grid h3 { margin-top: 14px; } h2 { font-size: 23px; } .landing-post { flex-direction: column; align-items: flex-start; padding: 24px; }
+ .landing { padding: 0 16px; } .hero { margin-inline: -16px; height: 520px; } .hero-heading { padding: 35px 24px 70px; } .hero h1 { font-size: clamp(38px, 7vw, 50px); letter-spacing: -1.3px; } .hero-heading > p { font-size: 13px; margin: 20px 0; } .hero-bottom { left: 24px; right: 24px; bottom: 18px; } .hero-bottom > a { max-width: 190px; font-size: 9px; }
+ .search-bar { flex-wrap: wrap; } .search-bar-input { flex-basis: 100%; } .search-bar-button { width: 100%; } .guide-grid { grid-template-columns: 1fr; gap: 12px; } .guide-grid article { padding: 22px; } h2 { font-size: 23px; } .landing-post { flex-direction: column; align-items: flex-start; padding: 24px; }
  .site-footer { padding: 16px; flex-wrap: wrap; gap: 12px; } .site-footer img { width: 90px; height: 90px; } .site-footer p { flex: 1; min-width: 150px; font-size: 12px; } .site-footer > a { margin: 0 0 8px 102px; }
  .app-shell .listing-page, .app-shell .profile { padding: 28px 16px; } .app-shell .listing-page h1, .app-shell .profile h1 { font-size: 28px; overflow-wrap: anywhere; } .app-shell .listing-form fieldset, .app-shell .property-section { padding: 18px; } .app-shell .form-row { grid-template-columns: 1fr; } .app-shell .property-header, .app-shell .profile-properties-header { flex-wrap: wrap; } .app-shell .profile-header { padding: 20px; gap: 15px; } .app-shell .profile-avatar { width: 54px; height: 54px; } .auth { padding: 25px; margin: 30px auto; }
 }

@@ -18,7 +18,6 @@ export default function Hero() {
       </div>
       <div className="hero-film-shade" />
       <div className="hero-heading">
-        <p className="eyebrow">STATE COLLEGE, PENNSYLVANIA</p>
         <h1 id="hero-title">Your next chapter.<br /><span>Your next place.</span></h1>
         <p>A summer in Happy Valley. A semester closer to campus.<br />Find a sublet that fits your life.</p>
         <a className="hero-cta" href="#find-title">Find your place <span aria-hidden="true">↗</span></a>
