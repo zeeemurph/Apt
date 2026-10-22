@@ -26,6 +26,39 @@ or shared database integration evidence is claimed.
 
 # Apt client
 
+## Delete a listing (October 21, 2026)
+
+An owner's Edit Listing page now ends with a red **Delete Listing** button below
+Save Changes, outside the edit form. It opens a native modal dialog asking
+**“Are you sure you want to delete this listing?”** with **No** and **Yes** buttons.
+No is initially focused; No or Escape cancels and preserves unsaved edits. Yes
+sends `DELETE /api/properties/:id` through `useApi` and returns to Profile after
+success. Confirmation actions are disabled while deleting; failed requests remain
+in the dialog with an error and can be retried or canceled. Delete is disabled
+while Save Changes is pending. Form validation and address verification do not
+prevent deletion. Only the owner sees the control, and the server independently
+checks role and ownership.
+
+Reproduce using the disposable listing demo documented below (`npm run build --prefix
+client`, then `npm run dev:listing-demo --prefix server` from `Apt/`): create a
+synthetic listing with the documented passing address and a synthetic photo,
+open Edit Listing, then exercise No, Escape, and Yes. Browser review on October
+21 used a separate instance on loopback port 5198 with disposable MongoDB, mocked
+location providers and local-only photos. The bottom button and exact dialog
+message rendered correctly; No and Escape preserved a deliberately blank,
+unsaved description; Yes still deleted successfully and opened Profile with no
+properties. Browser warning/error logs were empty. All 36 backend tests and seven
+client tests pass, along with client lint/build and whitespace checks. Backend
+cases cover ownership, missing/invalid/repeated deletion, actual search/profile
+removal, legacy data, photo cleanup, and an overlapping edit.
+The pre-push recheck against the current address-verification implementation
+passed all 46 backend tests, seven client tests, lint and build.
+
+This is local application integration evidence; no shared database or live photo
+deletion was exercised. The [backend handoff](../server/README.md#listing-deletion-october-21-2026)
+documents the contract and the limits of separate database writes and best-effort
+external photo cleanup. There is no undo or archive behavior.
+
 ## Required listing fields (October 21, 2026)
 
 The shared create/edit form requires address, bedrooms, bathrooms, monthly price,
@@ -123,7 +156,7 @@ policy. In the [live UI review](../docs/address-verification-ui-review-2026-10-2
 4 failed geographic checks and 2 failed date validation. A fabricated address was
 also rejected beside Post Listing. Browse showed 10 total shared listings. All 40
 backend tests passed in that first pass. The subsequent building/amenity update
-has **42 passing backend tests**. All four previously blocked sources now have
+has **46 passing backend tests**. All four previously blocked sources now have
 successful UI submissions (East Side with ZIP 16802; Alight with its complex name).
 Four distinct fabricated/altered-address controls were rejected, plus one additional
 control safely blocked on provider timeout. The database now has **14 total listings**.

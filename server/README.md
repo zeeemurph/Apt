@@ -41,6 +41,47 @@ Provider calls have an eight-second timeout. Search/filter reads call neither.
 - `utils/propertySearch.js`: query validation, result projection and filter aggregation.
 - `*.test.js`: tests beside their corresponding modules/routes.
 
+## Listing deletion (October 21, 2026)
+
+Purpose: let an authenticated subleaser permanently delete their own listing,
+including a legacy or unverified listing, without submitting the edit form.
+`DELETE /api/properties/:id` takes a listing ID and the existing bearer token;
+it requires no body, photos, address verification, or provider configuration.
+Success returns **200** with `{ "deleted": true }`, removes the stored listing
+and its ID from the owner's `properties`, and attempts photo cleanup through
+the existing photo adapter. Reads/search/profile must no longer show the listing.
+Missing/invalid IDs (including a repeated deletion) return **404**; signed-out
+requests return **401**; a sublessee or different owner receives **403** without
+changing the listing, owner links, or photos. Database failures use the existing
+server error response. Photo cleanup retains the existing best-effort behavior.
+Listing deletion and owner-link cleanup are separate database writes, without a
+cross-database transaction; an interrupted cleanup can leave a stale owner ID,
+which profile reads do not render. Failed external photo cleanup can leave an
+unused asset. No automatic retry worker or recovery UI is provided.
+
+The edit screen consumes this endpoint through `useApi`. Its bottom Delete
+Listing button opens a modal saying “Are you sure you want to delete this listing?”
+with Yes and No actions. No/Escape sends no request. Yes disables repeat actions
+while pending and returns to `/profile` after success. A failed request displays
+an error in the modal and allows retry or cancellation, preserving the form.
+Existing POST/PUT contracts are unchanged. Verification uses disposable MongoDB
+and mocked photo cleanup; commands are `npm test --prefix server`,
+`npm test --prefix client`, `npm run lint --prefix client`, and
+`npm run build --prefix client` from `Apt/`. Browser review uses the listing demo
+documented below; production/shared-database integration is a separate step.
+
+October 21 results: **36 backend tests pass**, including successful deletion and
+actual search/profile removal, authentication/role/ownership denial with unchanged
+storage, malformed/missing/repeated IDs, legacy records without photos or owner
+links, and an in-flight edit losing to deletion without resurrecting the record
+or retaining its uploaded photos. Seven client tests, lint, build and whitespace
+checks also pass. The [client handoff](../client/README.md#delete-a-listing-october-21-2026)
+records browser verification of No/Escape preserving edits and Yes deleting through
+the actual route and returning to an empty profile. These checks used disposable
+MongoDB and mocked adapters; no shared data or live photo service was modified.
+The pre-push recheck against the current address-verification implementation
+passed all 46 backend tests, seven client tests, lint and build.
+
 No new application framework, services hierarchy, Python runtime or Flask server
 is introduced. The external Python experiments and Leaflet prototype remain
 reference implementations; this backend ports the relevant location behavior.
@@ -166,7 +207,7 @@ through the distinct verification status and resolved map information. The indep
 are unchanged. Returning to required postal verification would be a separate policy
 change, not an automatic consequence of configuring a Lob key.
 
-**42 backend tests pass**, including building/amenity success, weaker alternatives,
+**46 backend tests pass**, including building/amenity success, weaker alternatives,
 component mismatches despite perfect scores, coincident versus distinct locations,
 no postal invocation, evidence persistence, upload/write rejection ordering and edit
 reuse. The [live UI review](../docs/address-verification-ui-review-2026-10-21.md)

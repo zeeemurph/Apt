@@ -348,6 +348,72 @@ test('owner can explicitly retry location lookup and other owners cannot edit it
   assert.equal((await request(`/${created._id}`, { method: 'PUT', data: baseListing, recheckLocation: 'maybe' })).status, 400);
 });
 
+test('owner deletion removes only that listing, its profile link and its photos without verification', async () => {
+  // An unverified listing can be deleted even when providers are unavailable.
+  const existing = await seed();
+  const kept = await seed({ photos: [{ ...fixturePhoto, publicId: 'keep-this-photo' }] });
+  await userModels.subleaser.updateOne({ _id: owner._id }, { $set: { properties: [existing._id, kept._id] } });
+  locationScenario = 'provider_error';
+  const deleted = await request(`/${existing._id}`, { method: 'DELETE' });
+  assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+  assert.deepEqual(deleted.body, { deleted: true });
+  assert.equal(await Apartment.findById(existing._id), null);
+  assert.ok(await Apartment.findById(kept._id));
+  assert.deepEqual((await userModels.subleaser.findById(owner._id)).properties.map(String), [String(kept._id)]);
+  assert.deepEqual(removedPhotoIds, ['fixture-photo']);
+  assert.equal(geoCalls, 0);
+  assert.equal(photoUploads, 0);
+  assert.equal((await request(`/${existing._id}`)).status, 404);
+  assert.deepEqual((await request()).body.map((item) => item._id), [String(kept._id)]);
+  assert.deepEqual((await request('/search')).body.items.map((item) => item._id), [String(kept._id)]);
+  const profile = await fetch(baseUrl.replace('/properties', '/profile'), { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal(profile.status, 200);
+  assert.deepEqual((await profile.json()).properties.map((item) => item._id), [String(kept._id)]);
+  assert.equal((await request(`/${existing._id}`, { method: 'DELETE' })).status, 404);
+  assert.deepEqual(removedPhotoIds, ['fixture-photo'], 'A repeat request must not repeat photo cleanup');
+});
+
+test('deletion rejects unauthenticated users, sublessees, different owners and invalid IDs without side effects', async () => {
+  const existing = await seed();
+  await userModels.subleaser.updateOne({ _id: owner._id }, { $push: { properties: existing._id } });
+  const before = await Apartment.findById(existing._id).lean();
+  const otherToken = jwt.sign({ id: String(new mongoose.Types.ObjectId()), role: 'subleaser' }, process.env.JWT_SECRET);
+  for (const [auth, status] of [[null, 401], [viewerToken, 403], [otherToken, 403]]) {
+    assert.equal((await request(`/${existing._id}`, { method: 'DELETE', auth })).status, status);
+  }
+  for (const id of ['invalid-id', String(new mongoose.Types.ObjectId())]) {
+    assert.equal((await request(`/${id}`, { method: 'DELETE' })).status, 404);
+  }
+  assert.deepEqual(await Apartment.findById(existing._id).lean(), before);
+  assert.deepEqual((await userModels.subleaser.findById(owner._id)).properties.map(String), [String(existing._id)]);
+  assert.deepEqual(removedPhotoIds, []);
+  assert.equal(geoCalls, 0);
+});
+
+test('deletion tolerates legacy records without photos or a matching owner link', async () => {
+  const existing = await Apartment.collection.insertOne({ ...baseListing, owner: owner._id });
+  assert.equal((await request(`/${existing.insertedId}`, { method: 'DELETE' })).status, 200);
+  assert.equal(await Apartment.countDocuments(), 0);
+  assert.deepEqual((await userModels.subleaser.findById(owner._id)).properties, []);
+  assert.deepEqual(removedPhotoIds, []);
+});
+
+test('a pending edit cannot recreate a deleted listing and cleans up its uploaded photos', async () => {
+  const existing = await seed();
+  delayAddress = 'Delayed synthetic address';
+  const entered = new Promise((resolve) => { enteredDelayed = resolve; });
+  const slow = request(`/${existing._id}`, { method: 'PUT', data: { ...baseListing, address: delayAddress }, photos: [photoBytes], keepPhotos: [] });
+  await entered;
+  const deleted = await request(`/${existing._id}`, { method: 'DELETE' });
+  releaseDelayed();
+  const stale = await slow;
+  assert.equal(deleted.status, 200);
+  assert.equal(stale.status, 409);
+  assert.equal(await Apartment.countDocuments(), 0);
+  assert.equal(photoUploads, 1);
+  assert.deepEqual(removedPhotoIds, ['fixture-photo', 'fixture-photo']);
+});
+
 test('typed location schema rejects invalid coordinates and property types', async () => {
   const location = await resolveLocation(fixtureAddress);
   location.coordinates.latitude = 91;

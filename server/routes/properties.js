@@ -38,7 +38,7 @@ function requirePhotos(count) {
 
 function requireSubleaser(req, res, next) {
   if (req.auth.role !== 'subleaser') {
-    return res.status(403).json({ error: 'Only subleasers can create or edit listings' });
+    return res.status(403).json({ error: 'Only subleasers can create, edit or delete listings' });
   }
   next();
 }
@@ -222,6 +222,27 @@ function createPropertiesRouter({ resolveLocation = resolveGeographicLocation, u
     await removePhotos(removedPhotos);
 
     res.json(updated);
+  });
+
+  router.delete('/:id', requireSubleaser, async (req, res) => {
+    const apartment = mongoose.isValidObjectId(req.params.id)
+      ? await Apartment.findById(req.params.id)
+      : null;
+    if (!apartment) {
+      return res.status(404).json({ error: 'Listing not found' });
+    }
+    if (!apartment.owner.equals(req.auth.id)) {
+      return res.status(403).json({ error: 'You can only delete your own listings' });
+    }
+
+    // Return the latest photos atomically, including any edit that finished first.
+    const deleted = await Apartment.findOneAndDelete({ _id: apartment._id, owner: req.auth.id });
+    if (!deleted) return res.status(404).json({ error: 'Listing not found' });
+    await userModels.subleaser.updateOne(
+      { _id: req.auth.id }, { $pull: { properties: deleted._id } },
+    );
+    await removePhotos(deleted.photos);
+    res.json({ deleted: true });
   });
 
   router.use((err, req, res, next) => {
