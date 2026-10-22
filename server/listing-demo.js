@@ -42,6 +42,8 @@ async function main() {
     providerMode: 'synthetic_responses',
   }));
   app.use('/api/properties', createPropertiesRouter({
+    // This fixture demo intentionally exercises the enabled verification flow.
+    addressVerificationEnabled: true,
     uploadFiles: async (files) => files.map((file) => ({
       url: `data:${file.mimetype};base64,${file.buffer.toString('base64')}`,
       publicId: `local-demo-photo-${++photoSequence}`,

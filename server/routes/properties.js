@@ -110,7 +110,12 @@ async function uploadPhotos(files) {
   return Promise.all(files.map(uploadPhoto));
 }
 
-function createPropertiesRouter({ resolveLocation = resolveGeographicLocation, uploadFiles = uploadPhotos, removePhotos = deletePhotos } = {}) {
+function createPropertiesRouter({
+  resolveLocation = resolveGeographicLocation,
+  uploadFiles = uploadPhotos,
+  removePhotos = deletePhotos,
+  addressVerificationEnabled = process.env.ADDRESS_VERIFICATION_ENABLED === 'true',
+} = {}) {
   const router = express.Router();
   router.use(requireAuth);
 
@@ -154,8 +159,10 @@ function createPropertiesRouter({ resolveLocation = resolveGeographicLocation, u
     const apartment = new Apartment({ ...parseListing(req), owner: subleaser._id });
     await apartment.validate();
     requirePhotos(req.files.length);
-    apartment.location = await resolveLocation(apartment.address);
-    requireVerifiedAddress(apartment.location);
+    if (addressVerificationEnabled) {
+      apartment.location = await resolveLocation(apartment.address);
+      requireVerifiedAddress(apartment.location);
+    }
     apartment.photos = await uploadFiles(req.files);
     await apartment.save();
 
@@ -199,14 +206,19 @@ function createPropertiesRouter({ resolveLocation = resolveGeographicLocation, u
     // Optional explicit retry lets a caller recheck after configuring providers or policy.
     if (req.body.recheckLocation !== undefined && !['true', 'false'].includes(req.body.recheckLocation)) throw new ListingError('Invalid location recheck');
     let location = apartment.location;
-    if (addressChanged || addressPublicationError(apartment.location) || req.body.recheckLocation === 'true') {
+    if (addressVerificationEnabled && (addressChanged || addressPublicationError(apartment.location) || req.body.recheckLocation === 'true')) {
       location = await resolveLocation(apartment.address);
       changes.location = location;
+    } else if (addressChanged) {
+      // Verification is off: the old address's evidence cannot describe the new one.
+      changes.location = null;
+    }
+    if (addressChanged || changes.location !== undefined) {
       // Never leave old placeholder values attached to a new address.
       changes.coordinates = null;
       changes.distanceFromCampus = null;
     }
-    requireVerifiedAddress(location);
+    if (addressVerificationEnabled) requireVerifiedAddress(location);
     const addedPhotos = await uploadFiles(req.files);
     changes.photos = [...keptPhotos, ...addedPhotos];
     const updated = await Apartment.findOneAndUpdate(

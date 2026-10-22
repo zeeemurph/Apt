@@ -50,14 +50,27 @@ before(async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/profile', require('./profile'));
-  app.use('/api/properties', createPropertiesRouter({
+  const adapters = {
     resolveLocation,
     uploadFiles: async (files) => {
       photoUploads += files.length;
       return files.map((file, index) => ({ ...fixturePhoto, publicId: index === 0 ? 'fixture-photo' : `fixture-photo-${index + 1}` }));
     },
     removePhotos: async (photos) => { removedPhotoIds.push(...photos.map((photo) => photo.publicId)); },
-  }));
+  };
+  // Exercise both configured values and the unset default without reading .env.
+  const previousSetting = process.env.ADDRESS_VERIFICATION_ENABLED;
+  try {
+    process.env.ADDRESS_VERIFICATION_ENABLED = 'true';
+    app.use('/api/properties', createPropertiesRouter(adapters));
+    process.env.ADDRESS_VERIFICATION_ENABLED = 'false';
+    app.use('/api/properties-unchecked', createPropertiesRouter(adapters));
+    delete process.env.ADDRESS_VERIFICATION_ENABLED;
+    app.use('/api/properties-default', createPropertiesRouter(adapters));
+  } finally {
+    if (previousSetting === undefined) delete process.env.ADDRESS_VERIFICATION_ENABLED;
+    else process.env.ADDRESS_VERIFICATION_ENABLED = previousSetting;
+  }
   app.use((error, req, res, next) => res.status(500).json({ error: 'Test server error', name: error.name }));
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -83,7 +96,7 @@ beforeEach(async () => {
   locationScenario = 'verified';
 });
 
-async function request(suffix = '', { auth = token, data, method = 'GET', recheckLocation, photos = method === 'POST' ? [photoBytes] : [], keepPhotos = ['fixture-photo'], photoType = 'image/png' } = {}) {
+async function request(suffix = '', { auth = token, data, method = 'GET', recheckLocation, photos = method === 'POST' ? [photoBytes] : [], keepPhotos = ['fixture-photo'], photoType = 'image/png', verification = 'enabled' } = {}) {
   const headers = auth ? { Authorization: `Bearer ${auth}` } : {};
   let body;
   if (data) {
@@ -93,13 +106,113 @@ async function request(suffix = '', { auth = token, data, method = 'GET', rechec
     photos.forEach((bytes) => body.append('photos', new Blob([bytes], { type: photoType }), 'synthetic.png'));
     if (recheckLocation !== undefined) body.set('recheckLocation', recheckLocation);
   }
-  const result = await fetch(`${baseUrl}${suffix}`, { method, headers, body });
+  const url = verification === 'enabled' ? baseUrl : `${baseUrl}-${verification}`;
+  const result = await fetch(`${url}${suffix}`, { method, headers, body });
   return { status: result.status, body: await result.json() };
 }
 
 async function seed(overrides = {}) {
   return Apartment.create({ ...baseListing, photos: [fixturePhoto], owner: owner._id, ...overrides });
 }
+
+test('false and unset verification settings allow fabricated addresses without provider calls or forged map evidence', async () => {
+  locationScenario = 'provider_error';
+  for (const verification of ['unchecked', 'default']) {
+    const data = {
+      ...baseListing, address: 'Fabricated synthetic address',
+      addressVerificationEnabled: true,
+      location: await fixtureLocation(fixtureAddress),
+      coordinates: { latitude: 40.8, longitude: -77.86 }, distanceFromCampus: 1,
+    };
+    const created = await request('', { method: 'POST', data, verification });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    const saved = await Apartment.findById(created.body._id).select('+location');
+    assert.equal(saved.address, data.address);
+    assert.equal(saved.location, null);
+    assert.equal(saved.coordinates, null);
+    assert.equal(saved.distanceFromCampus, null);
+    assert.equal(saved.photos.length, 1);
+    const item = (await request('/search')).body.items.find((entry) => entry._id === created.body._id);
+    assert.equal(item.mapStatus, 'unresolved');
+    assert.equal(item.verificationStatus, 'unresolved');
+    assert.equal(item.coordinates, null);
+    assert.equal(item.distance, null);
+    const updated = await request(`/${saved._id}`, {
+      method: 'PUT', data: { ...data, description: 'Edited without checking.' },
+      recheckLocation: 'true', verification,
+    });
+    assert.equal(updated.status, 200, JSON.stringify(updated.body));
+  }
+  assert.equal(geoCalls, 0);
+  assert.equal(photoUploads, 2);
+  assert.equal((await userModels.subleaser.findById(owner._id)).properties.length, 2);
+});
+
+test('disabled verification preserves unchanged location evidence and clears it when the address changes', async () => {
+  const existing = await seed({
+    location: await fixtureLocation(fixtureAddress),
+    coordinates: [-77.86, 40.8], distanceFromCampus: 1,
+  });
+  const before = await Apartment.findById(existing._id).select('+location').lean();
+  const unchanged = await request(`/${existing._id}`, {
+    method: 'PUT', data: { ...baseListing, pricePerMonth: 1100 }, verification: 'unchecked', recheckLocation: 'true',
+  });
+  assert.equal(unchanged.status, 200, JSON.stringify(unchanged.body));
+  assert.deepEqual((await Apartment.findById(existing._id).select('+location').lean()).location, before.location);
+  const changed = await request(`/${existing._id}`, {
+    method: 'PUT', data: { ...baseListing, address: 'Another fabricated synthetic address', location: before.location }, verification: 'unchecked',
+  });
+  assert.equal(changed.status, 200, JSON.stringify(changed.body));
+  const saved = await Apartment.findById(existing._id).select('+location');
+  assert.equal(saved.location, null);
+  assert.equal(saved.coordinates, null);
+  assert.equal(saved.distanceFromCampus, null);
+  assert.equal(geoCalls, 0);
+  const item = (await request('/search')).body.items[0];
+  assert.equal(item.mapStatus, 'unresolved');
+  assert.equal(item.coordinates, null);
+  assert.equal(item.verificationStatus, 'unresolved');
+});
+
+test('disabled verification still enforces required fields, photos, authentication and ownership', async () => {
+  const existing = await seed();
+  const before = await Apartment.findById(existing._id).lean();
+  for (const [method, suffix] of [['POST', ''], ['PUT', `/${existing._id}`]]) {
+    const options = { method, verification: 'unchecked', data: baseListing };
+    assert.equal((await request(suffix, { ...options, auth: null })).status, 401);
+    assert.equal((await request(suffix, { ...options, auth: viewerToken })).status, 403);
+    for (const field of ['address', 'description', 'bedrooms', 'bathrooms', 'pricePerMonth', 'leaseOwner', 'availableFrom', 'availableUntil']) {
+      assert.equal((await request(suffix, { ...options, data: { ...baseListing, [field]: '' } })).status, 400, `${method}: ${field}`);
+    }
+    assert.equal((await request(suffix, { ...options, data: { ...baseListing, availableUntil: baseListing.availableFrom } })).status, 400);
+    const noPhotos = await request(suffix, { ...options, photos: [], keepPhotos: [] });
+    assert.equal(noPhotos.status, 400);
+    assert.equal(noPhotos.body.code, 'photos_required');
+  }
+  const otherToken = jwt.sign({ id: String(new mongoose.Types.ObjectId()), role: 'subleaser' }, process.env.JWT_SECRET);
+  assert.equal((await request(`/${existing._id}`, { method: 'PUT', verification: 'unchecked', auth: otherToken, data: baseListing })).status, 403);
+  assert.deepEqual(await Apartment.findById(existing._id).lean(), before);
+  assert.equal(await Apartment.countDocuments(), 1);
+  assert.equal(geoCalls, 0);
+  assert.equal(photoUploads, 0);
+});
+
+test('reenabling verification checks previously unchecked listings and clients cannot switch it off', async () => {
+  const created = await request('', { method: 'POST', data: baseListing, verification: 'unchecked' });
+  assert.equal(created.status, 201);
+  const before = await Apartment.findById(created.body._id).select('+location').lean();
+  locationScenario = 'no_match';
+  const data = { ...baseListing, addressVerificationEnabled: false, location: await fixtureLocation(fixtureAddress) };
+  assert.equal((await request('', { method: 'POST', data })).status, 422);
+  const rejected = await request(`/${created.body._id}`, { method: 'PUT', data });
+  assert.equal(rejected.status, 422);
+  assert.deepEqual(await Apartment.findById(created.body._id).select('+location').lean(), before);
+  locationScenario = 'geographic_only';
+  const accepted = await request(`/${created.body._id}`, { method: 'PUT', data: baseListing });
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
+  assert.equal((await Apartment.findById(created.body._id).select('+location')).location.verificationStatus, 'geographic_match');
+  assert.equal(geoCalls, 3);
+});
 
 test('geographic-only publication persists a listing and reuses its unchanged address on edit', async () => {
   locationScenario = 'geographic_only';

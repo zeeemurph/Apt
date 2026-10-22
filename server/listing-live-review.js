@@ -32,6 +32,7 @@ async function close() {
   if (database) await database.stop({ doCleanup: false });
 }
 async function main() {
+  const addressVerificationEnabled = (await config()).ADDRESS_VERIFICATION_ENABLED === 'true';
   await fs.mkdir(path.join(reviewRoot, 'mongo'), { recursive: true });
   await fs.mkdir(path.join(reviewRoot, 'photos'), { recursive: true });
   const secretPath = path.join(reviewRoot, 'jwt-secret');
@@ -62,6 +63,7 @@ async function main() {
   app.use('/api/profile', require('./routes/profile'));
   app.use('/review-photos', express.static(path.join(reviewRoot, 'photos')));
   app.use('/api/properties', createPropertiesRouter({
+    addressVerificationEnabled,
     resolveLocation: async (address) => {
       // Reload only provider credentials per request so a locally added key takes effect.
       const env = await config();
@@ -92,7 +94,10 @@ async function main() {
   app.use(express.static(clientDist, { index: false }));
   app.get('/{*path}', async (req, res) => {
     const html = await fs.readFile(path.join(clientDist, 'index.html'), 'utf8');
-    res.type('html').send(html.replace('<body>', `<body><aside style="padding:12px;background:#fff3cd;color:#432b00;text-align:center">Live Geoapify check · Building or amenity · Exact address components, both scores 1.0 · Postal deliverability not checked · ${sharedDatabase ? 'TEAM DATABASE' : 'Persistent local database'}</aside>`));
+    const verificationLabel = addressVerificationEnabled
+      ? 'Live Geoapify check · Building or amenity · Exact address components, both scores 1.0 · Postal deliverability not checked'
+      : 'Address verification off · New addresses have no map pin';
+    res.type('html').send(html.replace('<body>', `<body><aside style="padding:12px;background:#fff3cd;color:#432b00;text-align:center">${verificationLabel} · ${sharedDatabase ? 'TEAM DATABASE' : 'Persistent local database'}</aside>`));
   });
   app.use((err, req, res, next) => res.status(500).json({ error: 'Local live review request failed.' }));
   server = app.listen(5182, '127.0.0.1');
