@@ -6,15 +6,34 @@ buttons, and footer. Shared styles live in `src/App.css`; search layouts remain
 in `src/styles/search-results.css`. Authentication, provider adapters, and listing
 request contracts are unchanged.
 
-The landing page uses a full-width, muted autoplay YouTube background of Infinite
+The landing page uses a full-width, muted autoplay background derived from Infinite
 Destinations' [Flying Over State College, Pennsylvania](https://www.youtube.com/watch?v=3oJXmlT9k44).
-`components/Hero.jsx` owns the video ID and loads the privacy-enhanced player
-behind the headline. The publisher's thumbnail remains as a fallback. The original-video link remains available
-if embedding is blocked. This is an externally hosted film, not a licensed local
-video asset; availability, player branding, and playback depend on YouTube.
-The video loops with controls hidden. A Stop/Play button removes or restarts the
-player. Reduced-motion users initially receive the still image. Autoplay remains
-subject to browser restrictions. The hero spans edge to edge beneath navigation.
+As of October 21, `components/Hero.jsx` uses the local
+`public/hero-state-college.mp4`, with a matching text-free `public/hero-poster.jpg`.
+The opening/closing titles, Beaver Stadium sequence, and later sports-field shots
+are omitted. The edit retains source seconds 12–49, 91–131, 139–148, and 156–162,
+with one-second dissolves between excerpts. A final dissolve into source seconds
+11–12 matches the first frame for a smooth 89-second loop. The source credit link and Stop/Play control were removed from
+the hero at Jacob's request; the headline, shading, framing and dimensions remain.
+Reduced-motion users receive the still image without loading the video. Autoplay
+remains subject to browser restrictions. Playback needs no YouTube player script
+or runtime video-editing dependency.
+
+To regenerate the assets, provide a local copy of the original film and FFmpeg:
+
+```sh
+sh scripts/prepare-hero-video.sh /absolute/path/to/original.mp4
+# Or set FFMPEG=/absolute/path/to/ffmpeg when it is not on PATH.
+```
+
+Hero verification (October 21, 2026): the 89-second, 1920×1080 H.264/30fps
+asset decodes without errors. A contact sheet sampled every two seconds was
+reviewed for titles and stadium footage. Browser review confirmed muted autoplay,
+loop enabled, removed caption/control, preserved desktop layout, and no console
+errors or warnings. Client build, lint, seven existing tests, and diff whitespace
+checks pass. The MP4 is approximately 50 MiB. This is local module and homepage
+evidence; production hosting, other browsers, and reduced-motion rendering have
+not been revalidated in this pass.
 
 Verification: `npm test` (7 passing tests), `npm run build`, and `git diff --check`.
 Browser review confirmed landing layout, video playback, sign-in, demo profile,
