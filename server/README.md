@@ -362,6 +362,27 @@ deliverability semantics rechecked October 21 for the posting gate):
 - [Lob API key behavior](https://help.lob.com/account-management/api-keys)
 - [MongoDB test binary configuration](https://typegoose.github.io/mongodb-memory-server/docs/api/config-options/)
 
+## Poster and searcher demo logins
+
+Build the frontend with `npm run build --prefix client` from `Apt/`. Start
+`npm run dev:listing-live-review` in `server/` for local demo storage, then run
+`npm run prepare:demo-logins` in another terminal. For authorized use of the
+configured team database, pass `-- --shared-database` to both commands.
+
+The setup command reuses the review poster and creates or reuses a dedicated
+Sublessee searcher through the real app's signup/login routes on loopback port
+5182. It verifies both roles, browse access and denial of listing creation for
+the searcher, then generates `.listing-review.local/demo-cheatsheet.txt` with
+both logins and the demo listing inputs/photo path. It does not post a listing
+or change existing passwords. Authentication tokens and passwords are never
+printed. Credentials and the cheat sheet stay in the ignored review folder
+with private file permissions; they must not be committed.
+
+October 22 integration check: both existing shared demo accounts signed in,
+the searcher could browse 13 listings and its POST request returned 403. The
+command reused the existing searcher credentials and regenerated the text file.
+This is account/browse evidence; no additional location-provider call was made.
+
 ## Listing-validation browser demo
 
 Run `npm run build --prefix client` from `Apt/`, then `npm run dev:listing-demo`

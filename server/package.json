@@ -11,6 +11,7 @@
     "dev:search-demo": "node search-demo.js",
     "dev:listing-demo": "node listing-demo.js",
     "dev:listing-live-review": "node listing-live-review.js",
+    "prepare:demo-logins": "node prepare-demo-logins.js",
     "check:database": "node check-database.js"
   },
   "keywords": [],
