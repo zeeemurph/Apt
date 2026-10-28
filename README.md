@@ -51,3 +51,21 @@ See the [backend contract](server/README.md#listing-writes-and-location-meaning)
 [live UI review](docs/address-verification-ui-review-2026-10-21.md), and
 [October 22 demo inputs](docs/listing-demo-inputs-2026-10-22.json). The demo photo
 is included under `docs/demo-assets/`; keys and local review credentials are ignored.
+
+## Messages
+
+Signed-in sublessees can open **Message subleaser** on a listing, send through a
+chat popup and continue on the new **Messages** page. Subleasers reply from their
+inbox. Separate conversations, message bubbles, timestamps, search, history
+pagination and mobile list/thread navigation use the existing page design.
+Messages are stored in the new MongoDB `Messages` database, with access limited
+to the two participants. See the [messaging contract and handoff](docs/messaging.md)
+for endpoints, database permissions, local tests and scope.
+
+For an isolated review, build the client and run
+`npm run dev:messaging-demo --prefix server`, then open
+`http://127.0.0.1:5183/messages`. Synthetic renter `chat-renter` and owner
+`chat-owner` use `local-demo-only`. The demo discards its data on stop and never
+contacts real recipients. Local verification: 60 backend tests, ten client tests,
+lint and build pass; browser review confirmed two-way messaging and popup/inbox
+continuity. Shared deployment remains unverified.

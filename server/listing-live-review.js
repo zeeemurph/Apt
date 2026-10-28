@@ -58,6 +58,7 @@ async function main() {
     await userModels.subleaser.create({ Name: 'Public Listing Import Review', userName: account.userName, password: await bcrypt.hash(account.password, 10) });
   }
   const app = express();
+  app.use('/api/conversations', require('./routes/conversations'));
   app.use(express.json());
   app.use('/api/auth', require('./routes/auth'));
   app.use('/api/profile', require('./routes/profile'));

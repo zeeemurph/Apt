@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../context/auth.js'
 import { useApi } from '../hooks/useApi.js'
 import { UTILITIES, formatDate, formatPrice } from '../utils/format.js'
+import ListingChat from '../components/ListingChat.jsx'
 import '../styles/listings.css'
 
 const FURNISHED = { yes: 'Furnished', partially: 'Partially furnished', no: 'Unfurnished' }
@@ -136,6 +137,7 @@ function Property() {
       </div>
 
       <p className="property-posted">Posted {formatDate(listing.createdAt)}</p>
+      <ListingChat key={listing._id} listing={listing} user={user} />
     </section>
   )
 }

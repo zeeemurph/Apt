@@ -1,9 +1,51 @@
 # Search backend
 
+The independent [listing messaging module](../docs/messaging.md) now mounts
+`/api/conversations` and stores participant-scoped conversations/messages in the
+`Messages` database. Its handoff documents endpoints, required database access,
+the disposable `npm run dev:messaging-demo` review, 60 passing backend tests and
+local browser evidence. Existing listing and location contracts are unchanged.
+
 Backend stage of the search-results feature, October 10, 2026. The approved React search page now consumes the new endpoints on `/browse`.
 The development-only `/search-preview` remains fixture-backed.
 
 ## Setup and verification
+
+### Address gate reactivated locally (October 28, 2026)
+
+The ignored `server/.env` now sets `ADDRESS_VERIFICATION_ENABLED=true`.
+The previous `false` setting bypassed address checks; no acceptance-policy or
+provider-parser change was needed. The router still requires an explicit `true`
+setting (unset/false disables checks), including on other machines. Restart the
+server after changing this setting. Credentials remain in the ignored file.
+
+Verified through Chrome computer use against `npm run dev:listing-live-review`
+at `http://127.0.0.1:5182`, using live Geoapify, a persistent **local** MongoDB,
+and local photo storage on October 28:
+
+| Operation | Result |
+| --- | --- |
+| Post `999999999 Zzzqxv Nonexistent Road, State College, PA 16801`, with every required field and photo | Rejected; city-level candidates, insufficient precision. Error shown beside submit; inputs/photo retained. |
+| Retry with `East Side Apartments 736 E Foster Ave, State College, PA 16802` | Saved and navigated to detail page with photo. One amenity `full_match`, both scores 1.0. |
+| Edit that listing to `999999 East Calder Way, State College, PA 16801` | Rejected; street-level candidate, no building confidence. Reloading detail retained the original address. |
+
+A read-only local database audit found exactly one listing and one owner link for
+the fresh review account, `revision: 0`, `geographic_match`, resolved map status,
+and postal `not_checked`. Neither rejection produced a saved listing/change.
+The old local review account's saved credentials did not match its stored password;
+a fresh isolated review account was created, preserving the old account and backing
+up its local credential file. No shared database or Cloudinary writes were made.
+
+Module evidence: all **50 backend tests pass**, including configuration toggling,
+rechecking unchecked listings, forged evidence, ambiguity, missing setup/provider
+failure, pre-upload rejection and edit protection. Client production build passes.
+Tests initially hit sandbox port restrictions and passed after rerunning with local
+server permissions. Routine tests use fixtures; the three browser address checks
+above used the real provider. Provider failures were covered deterministically,
+not induced against the live service. Current response/confidence fields were
+checked against [Geoapify's documentation](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/).
+This is local integration evidence, not deployed/shared-app verification. Postal
+deliverability, unit existence and permission to sublet remain unchecked.
 
 Verification here used Node 26.6.0. From `server/`:
 

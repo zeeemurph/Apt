@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer.jsx'
@@ -9,21 +9,28 @@ import Profile from './pages/Profile.jsx'
 import Property from './pages/Property.jsx'
 import CreateListing from './pages/CreateListing.jsx'
 import EditListing from './pages/EditListing.jsx'
+import Messages from './pages/Messages.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import './App.css'
 
 const SearchPreview = import.meta.env.DEV ? lazy(() => import('./pages/SearchPreview.jsx')) : null
 
 function App() {
+  const { pathname } = useLocation()
+  // Keep the inbox/sidebar mounted when only the selected conversation changes.
+  const pageKey = /^\/messages(?:\/|$)/.test(pathname) ? '/messages' : pathname
   return (
     <div className="app-shell">
       <Navbar />
+      <div className="page-transition" key={pageKey}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/browse" element={<RequireAuth><Browse /></RequireAuth>} />
         {import.meta.env.DEV && <Route path="/search-preview" element={<Suspense fallback={<p>Loading preview…</p>}><SearchPreview /></Suspense>} />}
         <Route path="/profile" element={<Profile />} />
+        <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
+        <Route path="/messages/:conversationId" element={<RequireAuth><Messages /></RequireAuth>} />
         <Route path="/properties/:id" element={<RequireAuth><Property /></RequireAuth>} />
         <Route
           path="/properties/:id/edit"
@@ -31,6 +38,7 @@ function App() {
         />
         <Route path="/create" element={<RequireAuth role="subleaser"><CreateListing /></RequireAuth>} />
       </Routes>
+      </div>
       <Footer />
     </div>
   )

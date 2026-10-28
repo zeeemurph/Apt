@@ -45,6 +45,30 @@ or shared database integration evidence is claimed.
 
 # Apt client
 
+## Listing messaging (October 28, 2026)
+
+The new `/messages` page has a searchable conversation sidebar and a selected
+thread with incoming/outgoing bubbles. `/messages/:conversationId` links directly
+to a thread. The navigation now includes Messages for both account types.
+Sublessees can use the fixed **Message subleaser** button on a listing to open
+a small native dialog with that same chat; Open inbox continues in the full page.
+Owners see View messages. The design reuses the app's navy/blue, bordered white
+surfaces, typography and buttons, with a single-pane list/thread view on mobile.
+
+The shared `MessageThread` loads history, polls about every five seconds, sends
+plain text, supports Enter/Shift+Enter, keeps failed-send drafts and offers earlier
+history. The server checks participant access and stores messages in MongoDB.
+See the [full messaging handoff](../docs/messaging.md) for contracts, setup,
+synthetic browser logins, verification evidence and limits. Local checks pass:
+60 backend tests, ten client tests, client lint/build. Browser review covered
+two-way exchange, popup reuse, reload persistence, three-chat switching/search,
+new/empty threads and the 520px narrow layout. No shared deployment is claimed.
+
+The follow-up UI pass adds smooth page/chat transitions, spring-style new-message
+animations and reduced-motion support, removes the Messages eyebrow/subtitle and
+footer sentence, and tightens composer bottom padding. See the handoff's motion
+and spacing section for the distinction between new arrivals and loaded history.
+
 ## Delete a listing (October 21, 2026)
 
 An owner's Edit Listing page now ends with a red **Delete Listing** button below

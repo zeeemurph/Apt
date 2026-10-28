@@ -10,6 +10,12 @@ h1 { font-size: clamp(28px, 3vw, 38px); font-weight: 650; letter-spacing: -1px; 
 h2 { font-size: 25px; font-weight: 650; letter-spacing: -.5px; }
 h3 { font-size: 18px; font-weight: 650; }
 .app-shell { min-height: 100svh; display: flex; flex-direction: column; }
+.page-transition { flex: 1; min-width: 0; animation: page-enter 240ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes page-enter {
+ from { opacity: 0; transform: translateY(6px); }
+ to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .page-transition { animation: none; } }
 .navbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 40px; background: #14478a; color: #fff; }
 .navbar-logo { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-size: 20px; font-weight: 700; }
 .navbar-brand-mark { width: 44px; height: 44px; object-fit: contain; border-radius: 7px; }

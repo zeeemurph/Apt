@@ -15,6 +15,7 @@ function Navbar() {
       <div className="navbar-links">
         {user?.role === 'subleaser' && <Link to="/create">Post a Listing</Link>}
         <Link to="/browse">Browse</Link>
+        {user && <Link to="/messages">Messages</Link>}
         <a href="/#how-it-works">How it works</a>
         {user ? (
           <Link to="/profile" className="profile-icon" aria-label="Profile" title="Profile">

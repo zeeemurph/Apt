@@ -32,6 +32,7 @@ async function main() {
     password: await bcrypt.hash('local-demo-only', 10),
   });
   const app = express();
+  app.use('/api/conversations', require('./routes/conversations'));
   app.use(express.json());
   app.use('/api/auth', require('./routes/auth'));
   app.use('/api/profile', require('./routes/profile'));

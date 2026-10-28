@@ -8,6 +8,8 @@ const propertyRoutes = require('./routes/properties');
 
 const app = express();
 app.use(cors());
+// Parse messaging requests inside its privacy-preserving error boundary.
+app.use('/api/conversations', require('./routes/conversations'));
 app.use(express.json());
 
 app.get('/api/hello', (req, res) => {
