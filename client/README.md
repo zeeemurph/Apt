@@ -324,3 +324,10 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+## Help page (October 28, 2026)
+
+Public `/help` replaces the header/footer “How it works” link and is also linked
+from the landing overview. It covers current renter/poster workflows, subletting,
+search tips, scam checks, and geographic address verification limits. See the
+[feature contract, research, setup, local verification and limits](../docs/help.md).

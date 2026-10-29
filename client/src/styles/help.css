@@ -1,0 +1,56 @@
+.help-page { max-width: 1240px; margin: 0 auto; padding: 56px 40px 72px; }
+.help-header { max-width: 700px; padding-bottom: 40px; }
+.help-eyebrow { color: #59748b; font-size: 11px; font-weight: 650; letter-spacing: 1.4px; margin-bottom: 12px; }
+.help-header h1 { font-size: clamp(42px, 6vw, 64px); margin-bottom: 18px; }
+.help-header > p:not(.help-eyebrow) { color: #586b7a; font-size: 17px; line-height: 1.7; margin-bottom: 24px; }
+.help-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; border-top: 1px solid #dce4eb; padding-top: 36px; align-items: start; }
+.help-topics { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 6px; }
+.help-topics > p { font-size: 11px; letter-spacing: 1.3px; color: #637889; margin-bottom: 12px; }
+.help-topics a { display: flex; gap: 12px; padding: 10px 8px; border-radius: 6px; color: #264660; text-decoration: none; }
+.help-topics a span { color: #637889; font-size: 11px; padding-top: 2px; }
+.help-topics a:hover { background: #edf4fa; }
+.help-content { min-width: 0; }
+.help-content > section { scroll-margin-top: 24px; padding-bottom: 40px; margin-bottom: 36px; border-bottom: 1px solid #dce4eb; }
+.help-content > section:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+.help-content h2 { margin-bottom: 20px; font-size: clamp(24px, 3vw, 30px); }
+.help-content h3 { font-size: 17px; margin-bottom: 12px; }
+.help-content p:not(.help-eyebrow), .help-content ul, .help-content ol { line-height: 1.8; color: #41596c; }
+.help-content p + p, .help-content ul + p { margin-top: 16px; }
+.help-content ul, .help-content ol { padding-left: 20px; }
+.help-content li + li { margin-top: 10px; }
+.help-content a { text-underline-offset: 3px; }
+.help-two-column, .help-tip-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 24px 0; }
+.help-card { padding: 24px; border: 1px solid #dce4eb; border-radius: 10px; }
+.help-note { padding: 16px 20px; border-left: 3px solid #a8c3dc; background: #f6f9fc; font-size: 13px; }
+.help-faq { margin-top: 20px; border: 1px solid #dce4eb; border-radius: 8px; }
+.help-faq summary { cursor: pointer; padding: 18px 20px; color: #153c63; font-weight: 600; }
+.help-faq summary:hover { background: #f6f9fc; border-radius: 8px; }
+.help-faq p { padding: 0 20px 20px; }
+.help-tip-grid { gap: 28px; }
+.help-tip-grid article { padding-top: 16px; border-top: 2px solid #dce7f0; }
+.help-question { margin: 24px 0; padding: 24px; background: #f6f9fc; border-radius: 10px; }
+.help-question blockquote { color: #41596c; line-height: 1.8; }
+.help-content .help-source { color: #637889; font-size: 12px; margin-top: 20px; }
+.help-caution { background: #fffaf3; border-color: #ebd9ba; }
+.help-content > .help-verification { padding: 28px; background: #edf4fa; border: 1px solid #cfdfec; border-radius: 10px; }
+.help-resource-list { display: grid; }
+.help-resource-list > a { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 0; border-bottom: 1px solid #e6ecf0; text-decoration: none; }
+.help-resource-list > a:hover strong { text-decoration: underline; }
+.help-resource-list strong, .help-resource-list small { display: block; }
+.help-resource-list small { margin-top: 5px; color: #637889; font-size: 13px; }
+.landing-help-link { display: inline-block; margin-top: 22px; text-underline-offset: 4px; }
+@media (max-width: 1000px) { .help-page { padding-inline: 24px; } .help-layout { grid-template-columns: 185px minmax(0, 1fr); gap: 28px; } .help-card { padding: 20px; } }
+@media (max-width: 800px) {
+  .help-layout { grid-template-columns: 1fr; gap: 32px; }
+  .help-topics { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .help-topics > p { grid-column: 1 / -1; }
+}
+@media (max-width: 550px) {
+  .help-page { padding: 32px 16px 40px; }
+  .help-header { padding-bottom: 28px; }
+  .help-header > p:not(.help-eyebrow) { font-size: 15px; }
+  .help-layout { padding-top: 24px; }
+  .help-topics a { padding: 10px 0; font-size: 12px; gap: 7px; }
+  .help-two-column, .help-tip-grid { grid-template-columns: 1fr; }
+  .help-content > .help-verification { padding: 22px; }
+}

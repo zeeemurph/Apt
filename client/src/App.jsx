@@ -10,6 +10,7 @@ import Property from './pages/Property.jsx'
 import CreateListing from './pages/CreateListing.jsx'
 import EditListing from './pages/EditListing.jsx'
 import Messages from './pages/Messages.jsx'
+import Help from './pages/Help.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import './App.css'
 
@@ -26,6 +27,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/help" element={<Help />} />
         <Route path="/browse" element={<RequireAuth><Browse /></RequireAuth>} />
         {import.meta.env.DEV && <Route path="/search-preview" element={<Suspense fallback={<p>Loading preview…</p>}><SearchPreview /></Suspense>} />}
         <Route path="/profile" element={<Profile />} />
