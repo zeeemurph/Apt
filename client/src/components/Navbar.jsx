@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import SearchIcon from './SearchIcon.jsx'
 import { useAuth } from '../context/auth.js'
 import '../styles/profile.css'
 
@@ -7,6 +8,31 @@ function Navbar() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const navbarRef = useRef(null)
+  const menuButtonRef = useRef(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const closeOutside = (event) => {
+      if (!navbarRef.current.contains(event.target)) setMenuOpen(false)
+    }
+    const escape = (event) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        menuButtonRef.current.focus()
+      }
+    }
+    const desktop = window.matchMedia('(min-width: 701px)')
+    const close = () => setMenuOpen(false)
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('keydown', escape)
+    desktop.addEventListener('change', close)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('keydown', escape)
+      desktop.removeEventListener('change', close)
+    }
+  }, [menuOpen])
 
   useLayoutEffect(() => {
     const navbar = navbarRef.current
@@ -25,11 +51,12 @@ function Navbar() {
 
   return (
     <nav className="navbar" ref={navbarRef}>
-      <Link to="/" className="navbar-logo">
+      <Link to="/" className="navbar-logo" onClick={() => setMenuOpen(false)}>
         <img className="navbar-brand-mark" src="/logo-no-text.png" alt="" width="44" height="44" />
         <span>Nittany Leasing</span>
       </Link>
-      <div className="navbar-links">
+      <button ref={menuButtonRef} type="button" className="navbar-menu-toggle" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="site-navigation" onClick={() => setMenuOpen(!menuOpen)}><SearchIcon name={menuOpen ? 'close' : 'menu'} size={24} /></button>
+      <div id="site-navigation" className={`navbar-links${menuOpen ? ' navbar-links-open' : ''}`} onClick={(event) => { if (event.target.closest('a, button')) setMenuOpen(false) }}>
         {user?.role === 'subleaser' && <Link to="/create">Post a Listing</Link>}
         <Link to="/browse">Browse</Link>
         {user && <Link to="/messages">Messages</Link>}

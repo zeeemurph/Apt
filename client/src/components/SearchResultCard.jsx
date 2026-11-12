@@ -20,6 +20,7 @@ export default function SearchResultCard({ listing, selected, onSelect, preview 
         <p className="sr-property-type"><SearchIcon name={['apartment', 'condo'].includes(listing.propertyType) ? 'apartment' : 'house'} size={16} />{type}</p>
         <h2>{preview ? listing.name : <Link to={`/properties/${listing._id}`}>{listing.name}</Link>}</h2>
         <p className="sr-price">{formatPrice(listing.pricePerMonth)}<span> / month</span></p>
+        <span className="sr-mobile-listing-type">{listing.listingType === 'room' ? 'Private room' : 'Entire place'}</span>
         <p className="sr-card-features"><SearchIcon name="bed" size={16} />{listing.bedrooms === 0 ? 'Studio' : plural(listing.bedrooms, 'bed')}<span aria-hidden="true">·</span>{plural(listing.bathrooms, 'bath')}{listing.parking && <span title="Parking included" aria-label="Parking included"><SearchIcon name="parking" size={16} /></span>}</p>
         <div className="sr-card-bottom">
           <span className="sr-distance"><SearchIcon name="pin" size={15} />{listing.distance ? `${listing.distance.miles.toFixed(1)} mi to Old Main` : 'Distance unavailable'}</span>

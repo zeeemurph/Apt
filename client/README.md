@@ -456,3 +456,76 @@ the first address line. Client build, lint and whitespace checks pass; read-only
 local Chrome review confirmed East Side Apartments as the heading, its posted
 date underneath, and the full address on the right. Mobile was not rechecked
 in this refinement; broader-team migration and deployment remain unverified.
+
+## Compact mobile navigation and browse (November 11, 2026)
+
+Jacob approved the compact browse concept for screens up to **700 CSS pixels**.
+This implementation adds a 56px single-row header with the existing icon logo and
+hamburger disclosure, icon/short-value filter buttons, the existing Listings/Map
+switch, and single-column cards with 156px photos, price first and two-line titles.
+The mobile result/sort toolbar is removed visually; result/error announcements
+remain available to assistive technology, and sorting moves into More filters.
+No property-description tab or additional map toolbar is introduced. Desktop
+navigation, filters, sort toolbar, cards and map retain their existing layout.
+
+### Interface and behavior
+
+- `Navbar.jsx` retains existing role/account-dependent destinations. The mobile
+  disclosure closes on selection, outside pointer press, Escape or breakpoint
+  changes. Escape returns focus to its toggle. Desktop links remain inline.
+- `MobileSearchFilters.jsx` consumes the same `params` and `filters` metadata as
+  `SearchFilters.jsx`, plus `onApply(URLSearchParams)`. It lives alongside that
+  component in `SearchResults.jsx`, with CSS selecting which controls are visible.
+  Type, space and budget open focused native modal dialogs; More filters opens all
+  criteria and sorting. Icons keep accessible names and selected values.
+- Changes remain drafts until Apply. Close, Escape and backdrop dismissal discard
+  them. Apply passes a copied query to the existing search page, which resets
+  pagination and preserves search text and unrelated query parameters. Reset
+  filters clears draft criteria/sort; Apply commits the reset. Native numeric/date
+  constraints run before submission. Native modal behavior contains focus and the
+  closing handler returns focus to the triggering mobile button.
+- `SearchResultCard.jsx` adds only a mobile listing-type label; CSS reorders the
+  existing price/title and reduces photo height. Existing links, missing-photo
+  fallbacks, unresolved locations, map selection and pagination are retained.
+- Existing search loading, empty, failed-request and retry interfaces remain in
+  use. No backend/provider interface, credentials, listing records or permissions
+  are changed. The expanded desktop filter controls remain separate and unchanged.
+
+### Setup and verification
+
+No new dependencies or environment variables. From `Apt/`:
+
+```sh
+npm test --prefix client
+npm run lint --prefix client
+npm run build --prefix client
+```
+
+The regular server serves the updated build at `http://127.0.0.1:5183` when running
+as documented in the root Apt README. For deterministic UI states, run the Vite
+client and open `/search-preview`; choose Normal, Loading, No results or Error.
+This preview uses synthetic data and does not access shared listing/provider APIs.
+
+**Module evidence:** all ten existing client utility tests, lint, production build
+and whitespace checks pass. Utility coverage includes loader errors/cancellation,
+filtering, pagination and unresolved/shared-location map grouping; these tests do
+not constitute new automated interaction coverage for the menu or filter dialog.
+
+**Local browser evidence:** Chrome review at 320px and 390px showed no document
+horizontal overflow. At 390px, the header measured 56px, the first listing began
+at approximately 292px from the document top and its photo measured 156px. Checked
+hamburger disclosure/Escape, room filtering, budget draft cancellation, combined
+budget/room/sort application, reset, Listings/Map switching and pin-to-list view
+transition. Native filter dialogs rendered with labeled controls and visible
+Apply/Reset actions. The fixture preview displayed empty and simulated provider
+failure states and returned to results through Try again. No browser warning/error
+logs were captured during the reviewed flows. At 700px mobile controls remained
+visible; at 701px desktop controls returned. At 1440px, before/after bounding boxes
+matched for navigation, logo/links, page heading, search controls, toolbar, results
+layout, first card, photo and card body. Regular-app checks were read-only.
+
+**Limits:** this is local Chrome browser and module evidence. Real iOS/Android
+keyboards, touch gestures, screen readers and broader-team deployment remain
+unverified. The compact header applies site-wide on phones, while card/filter
+changes are scoped to browse/search preview. Property-detail layout, photo upload,
+messaging and address-verification decisions are outside this change.

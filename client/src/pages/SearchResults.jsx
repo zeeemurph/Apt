@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import SearchResultCard from '../components/SearchResultCard.jsx'
 import SearchFilters from '../components/SearchFilters.jsx'
+import MobileSearchFilters from '../components/MobileSearchFilters.jsx'
 import SearchIcon from '../components/SearchIcon.jsx'
 import ListingsMap from '../components/ListingsMap.jsx'
 import { emptyFilters } from '../utils/searchResults.js'
@@ -70,10 +71,11 @@ export default function SearchResults({ loadSearch, preview = false }) {
   return (
     <main className="search-results">
       {preview && <div className="sr-preview-banner"><span><strong>Design preview</strong> Sample listings, photos and map locations.</span><label>Preview state<select aria-label="Preview state" value={params.get('previewState') ?? ''} onChange={(e) => changeFilter('previewState', e.target.value)}><option value="">Normal</option><option value="loading">Loading</option><option value="empty">No results</option><option value="error">Error</option></select></label></div>}
-      <header className="sr-page-header"><div><h1>A place for your next chapter.</h1><p>Find a sublet that fits your semester.</p></div><span className="sr-area-label"><SearchIcon name="pin" size={18} />Near Penn State</span></header>
+      <header className="sr-page-header"><div><h1><span className="sr-desktop-heading">A place for your next chapter.</span><span className="sr-mobile-heading">Find your next place.</span></h1><p>Find a sublet that fits your semester.</p></div><span className="sr-area-label"><SearchIcon name="pin" size={18} />Near Penn State</span></header>
       <section className="sr-search-tools" aria-label="Search and filter listings">
         <form className="sr-search-form" key={params.get('q') ?? ''} onSubmit={(e) => { e.preventDefault(); changeFilter('q', new FormData(e.currentTarget).get('q').trim()) }}><SearchIcon name="search" /><input type="search" name="q" aria-label="Search by location or property name" placeholder="Search by location or property name" defaultValue={params.get('q') ?? ''} /><button type="submit">Search</button></form>
         <SearchFilters params={params} filters={current?.filters ?? emptyFilters} onChange={changeFilter} onClear={clearFilters} />
+        <MobileSearchFilters params={params} filters={current?.filters ?? emptyFilters} onApply={(draft) => { const next = new URLSearchParams(draft); next.delete('page'); setParams(next) }} />
       </section>
       <div className="sr-results-toolbar"><p role="status" aria-live="polite">{loading ? 'Finding your place…' : error ? 'Listings unavailable' : <><strong>{current.results.total} {current.results.total === 1 ? 'place' : 'places'}</strong> to make your own{params.get('q') && <span> for “{params.get('q')}”</span>}</>}</p><label>Sort by<select aria-label="Sort listings" value={params.get('sort') ?? 'newest'} onChange={(e) => changeFilter('sort', e.target.value)}><option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="distance_asc">Distance to campus</option></select></label></div>
       <div className="sr-mobile-toggle" aria-label="Results view"><button aria-pressed={mobileView === 'list'} onClick={() => setMobileView('list')}>Listings</button><button aria-pressed={mobileView === 'map'} onClick={() => setMobileView('map')}>Map</button></div>

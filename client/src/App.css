@@ -23,6 +23,7 @@ h3 { font-size: 18px; font-weight: 650; }
 .navbar-links { display: flex; gap: 24px; align-items: center; }
 .navbar-links a { color: #fff; text-decoration: none; }
 .navbar-links a:hover { text-decoration: underline; }
+.navbar-menu-toggle { display: none; }
 .linkButton { border: 1px solid #ffffff70; border-radius: 6px; padding: 8px 16px; background: transparent; color: #fff; font-weight: 550; }
 .btn-primary, .btn-outline { display: inline-flex; justify-content: center; align-items: center; padding: 12px 20px; border: 1px solid #14478a; border-radius: 6px; background: #14478a; color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; }
 .btn-primary:hover { background: #0d3262; }
@@ -104,3 +105,16 @@ h3 { font-size: 18px; font-weight: 650; }
 }
 
 body:has(.landing) #root { max-width: none; }
+
+/* Approved compact phone navigation. Desktop navigation retains its layout. */
+@media (max-width: 700px) {
+ .navbar { height: 56px; padding: 6px 16px; flex-wrap: nowrap; gap: 10px; }
+ .navbar-logo { min-width: 0; font-size: 15px; }
+ .navbar-brand-mark { width: 36px; height: 36px; border-radius: 6px; }
+ .navbar-menu-toggle { display: flex; align-items: center; justify-content: center; flex: 0 0 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; color: #fff; background: transparent; }
+ .navbar-links { display: none; position: absolute; top: 100%; left: 0; right: 0; padding: 8px 16px 16px; background: #14478a; box-shadow: 0 8px 14px #153c6320; }
+ .navbar-links-open { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+ .navbar-links a, .navbar-links .linkButton { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; border-radius: 6px; font-size: 15px; }
+ .navbar-links .profile-icon { width: auto; height: auto; justify-content: flex-start; gap: 10px; }
+ .navbar-links .profile-icon::after { content: 'Profile'; }
+}
