@@ -92,3 +92,11 @@ For an isolated review, build the client and run
 contacts real recipients. Local verification: 60 backend tests, ten client tests,
 lint and build pass; browser review confirmed two-way messaging and popup/inbox
 continuity. Shared deployment remains unverified.
+
+## Phone installation
+
+The production client now supports Home Screen installation as **Nittany Leasing**.
+Run the regular server and expose port 5183 with private Tailscale Serve HTTPS;
+connect your phone to the same tailnet and install from Safari or Chrome. The Mac
+must stay awake with Node and Tailscale running. See the [PWA handoff](client/README.md#installable-phone-app-over-tailscale-november-11-2026)
+for setup, offline behavior, verification and device-review limits.

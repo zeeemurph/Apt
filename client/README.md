@@ -529,3 +529,65 @@ keyboards, touch gestures, screen readers and broader-team deployment remain
 unverified. The compact header applies site-wide on phones, while card/filter
 changes are scoped to browse/search preview. Property-detail layout, photo upload,
 messaging and address-verification decisions are outside this change.
+
+## Installable phone app over Tailscale (November 11, 2026)
+
+The production client is a PWA named **Nittany Leasing**, with a root-scoped
+manifest, standalone display, 192px/512px icons derived from the existing logo,
+and a 180px Apple touch icon. Production startup registers `/sw.js`; Vite
+development leaves service workers unregistered. No added dependencies.
+
+Purpose and contract: the input is a visit to this app's HTTPS origin. Supported
+phone browsers can install that origin as a standalone Home Screen app. All routes,
+API requests and authentication retain their current contracts. Login storage is
+specific to the HTTPS origin, so signing in again on the phone is expected.
+
+The worker caches only `/offline.html`. Successful navigation remains network-only;
+failed navigation shows a connection/retry page. API requests (including errors),
+non-GET requests, images, map tiles, messages, listing records and the hero video
+are not cached by the worker. Existing in-page network errors remain unchanged.
+There is no offline posting, message queue or push notification support. If worker
+registration fails, the live site still works. App updates load from the network;
+old app-specific offline caches are removed when the new worker activates.
+
+### Private HTTPS setup and installation
+
+Build the client and keep the regular persistent-data server running, as described
+in the root Apt README. Then, on the host Mac with Tailscale connected:
+
+```sh
+tailscale serve status
+# When no existing root HTTPS service conflicts:
+tailscale serve --bg http://127.0.0.1:5183
+```
+
+Serve reports the private `https://<machine>.<tailnet>.ts.net/` address. Connect the
+phone to the same tailnet and open that address. This setup uses Serve and remains
+subject to tailnet access rules. The local Node listener stays on loopback.
+
+- iPhone: open in Safari, Share → Add to Home Screen; enable Open as Web App
+  if offered, then Add.
+- Android: open in Chrome, menu → Install app / Add to Home screen.
+
+Keep the Mac awake, its app server running, and Tailscale connected on both devices.
+`--bg` persists the Tailscale proxy; it does not start Node after a reboot. To stop
+this proxy: `tailscale serve --https=443 off`. No machine-specific hostnames or
+credentials are needed in application source.
+
+### Verification and limits
+
+`npm test --prefix client` includes four deterministic worker tests: network success
+without caching, offline navigation fallback, API/write/asset/cross-origin bypass,
+and cleanup scoped to old app-specific caches. All 14 client tests, lint, production
+build and whitespace checks pass. Live private HTTPS checks confirmed landing and
+deep-link HTML, manifest, worker, offline document, all three exact icon dimensions,
+API health and JSON 404 behavior. Chrome rendered the app through its private HTTPS
+address and exposed the manifest and touch-icon links. Existing backend behavior
+was not modified; no shared records were written during verification.
+
+Phone Home Screen installation, actual browser-worker offline activation and physical
+iOS/Android behavior still require device review. This is a private local hosting
+setup, not broader-team deployment. Follow current [Tailscale Serve documentation](https://tailscale.com/docs/reference/tailscale-cli/serve),
+[MDN installability guidance](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
+and [Apple installation instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios)
+when reproducing on other machines.
