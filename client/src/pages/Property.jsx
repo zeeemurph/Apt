@@ -43,6 +43,10 @@ function Property() {
 
   const isOwner = listing.owner === user.id
   const photos = listing.photos ?? []
+  // Older imports store the building name before the numbered street address.
+  const addressLine = listing.address.split(',')[0].trim()
+  const legacyName = addressLine.match(/^([^\d]+?)\s+\d+\S*\s+/)?.[1]
+  const title = listing.propertyName?.trim() || legacyName || addressLine
   const utilities = UTILITIES.filter((u) => listing.utilities?.includes(u.value)).map((u) => u.label)
 
   const details = [
@@ -65,7 +69,8 @@ function Property() {
       <Link className="back-link" to="/browse">← Back to sublets</Link>
       <div className="property-header">
         <div>
-          <h1>{listing.address}</h1>
+          <h1>{title}</h1>
+          <p className="property-posted">Posted {formatDate(listing.createdAt)}</p>
           <p className="property-price">
             {formatPrice(listing.pricePerMonth)}
             <span> / month</span>
@@ -79,41 +84,61 @@ function Property() {
         )}
       </div>
 
-      {photos.length > 0 ? (
-        <div className="gallery">
-          <img className="gallery-main" src={photos[photoIndex].url} alt={`Photo ${photoIndex + 1} of ${listing.address}`} />
-          {photos.length > 1 && (
-            <div className="gallery-thumbs">
-              {photos.map((photo, index) => (
-                <button
-                  key={photo.publicId}
-                  type="button"
-                  className={index === photoIndex ? 'active' : ''}
-                  onClick={() => setPhotoIndex(index)}
-                  aria-label={`Show photo ${index + 1}`}
-                >
-                  <img src={photo.url} alt="" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="gallery-empty">No photos yet</div>
-      )}
+      <div className="property-overview">
+        {photos.length > 0 ? (
+          <div className="gallery">
+            <img className="gallery-main" src={photos[photoIndex].url} alt={`Photo ${photoIndex + 1} of ${listing.address}`} />
+            {photos.length > 1 && (
+              <div className="gallery-thumbs">
+                {photos.map((photo, index) => (
+                  <button
+                    key={photo.publicId}
+                    type="button"
+                    className={index === photoIndex ? 'active' : ''}
+                    onClick={() => setPhotoIndex(index)}
+                    aria-label={`Show photo ${index + 1}`}
+                  >
+                    <img src={photo.url} alt="" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="gallery-empty">No photos yet</div>
+        )}
 
-      <div className="property-dates">
-        <div>
-          <span>Available starting</span>
-          <strong>{formatDate(listing.availableFrom)}</strong>
-        </div>
-        <div>
-          <span>Available until</span>
-          <strong>{formatDate(listing.availableUntil)}</strong>
-        </div>
-        <div>
-          <span>Length</span>
-          <strong>{listing.subleaseLength}</strong>
+        <div className="property-summary">
+          <div className="property-section property-location">
+            <h2>Address</h2>
+            <p>{listing.address}</p>
+          </div>
+          <div className="property-dates">
+            <div>
+              <span>Available starting</span>
+              <strong>{formatDate(listing.availableFrom)}</strong>
+            </div>
+            <div>
+              <span>Available until</span>
+              <strong>{formatDate(listing.availableUntil)}</strong>
+            </div>
+            <div>
+              <span>Length</span>
+              <strong>{listing.subleaseLength}</strong>
+            </div>
+          </div>
+
+          <div className="property-section">
+            <h2>Details</h2>
+            <dl className="property-details">
+              {details.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
       </div>
 
@@ -124,19 +149,6 @@ function Property() {
         </div>
       )}
 
-      <div className="property-section">
-        <h2>Details</h2>
-        <dl className="property-details">
-          {details.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-
-      <p className="property-posted">Posted {formatDate(listing.createdAt)}</p>
       <ListingChat key={listing._id} listing={listing} user={user} />
     </section>
   )

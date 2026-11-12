@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useApi } from '../hooks/useApi.js'
 import ChatIcon from './ChatIcon.jsx'
@@ -35,8 +36,9 @@ export default function ListingChat({ listing, user }) {
   const isOwner = user.role === 'subleaser' && listing.owner === user.id
   if (isOwner) return <Link className="btn-outline listing-chat-owner" to="/messages"><ChatIcon /> View messages</Link>
   if (user.role !== 'sublessee') return null
-  return <>
+  // Keep the floating control outside the animated page’s containing block.
+  return createPortal(<>
     <button ref={trigger} type="button" className="listing-chat-trigger" onClick={() => setOpen(true)} aria-haspopup="dialog"><ChatIcon size={22} /><span>Message subleaser</span></button>
     {open && <ChatPopup listing={listing} onClose={() => { setOpen(false); trigger.current?.focus() }} />}
-  </>
+  </>, document.body)
 }

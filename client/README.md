@@ -424,3 +424,35 @@ Public `/help` replaces the header/footer “How it works” link and is also li
 from the landing overview. It covers current renter/poster workflows, subletting,
 search tips, scam checks, and geographic address verification limits. See the
 [feature contract, research, setup, local verification and limits](../docs/help.md).
+
+## Apartment detail layout (November 11, 2026)
+
+The property detail page places its photo gallery on the left and availability
+and details on the right, with the description below both columns. The gallery
+uses a square, centered cover crop and roughly 62% of the column space; the right
+column uses tighter card padding and detail spacing. At widths of
+800px or less these sections stack. Missing photos retain the existing placeholder;
+loading/error states and listing/messaging interfaces are unchanged.
+
+The Message subleaser trigger and popup now render through a portal to the document
+body so the page entrance animation cannot make the fixed trigger scroll with the
+page. Existing role permissions and owner inbox navigation remain in place.
+
+Local verification: client lint and production build pass. Chrome review of the
+local app confirmed the desktop columns, description below, fixed trigger before
+and after scrolling, and stacked layout at 390px. This was a read-only listing
+review; sending messages and shared deployment were not revalidated.
+
+Photo-size refinement: production build and whitespace checks pass; local Chrome
+review confirmed the larger square crop and narrower details at desktop width.
+
+Heading refinement: the posted date sits directly beneath the listing title,
+and the full stored address appears in a card above availability in the right
+column (stacked below the gallery on mobile). The heading uses `propertyName`,
+then a legacy building-name prefix before a numbered street address, then the
+first comma-separated address line. This is display formatting only; no saved
+listing or API contract changes. Legacy names containing digits may fall back to
+the first address line. Client build, lint and whitespace checks pass; read-only
+local Chrome review confirmed East Side Apartments as the heading, its posted
+date underneath, and the full address on the right. Mobile was not rechecked
+in this refinement; broader-team migration and deployment remain unverified.
