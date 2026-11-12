@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 export default function Hero() {
   const [playing] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -20,7 +21,7 @@ export default function Hero() {
       <div className="hero-heading">
         <h1 id="hero-title">Your next chapter.<br /><span>Your next place.</span></h1>
         <p>A summer in Happy Valley. A semester closer to campus.<br />Find a sublet that fits your life.</p>
-        <a className="hero-cta" href="#find-title">Find your place <span aria-hidden="true">↗</span></a>
+        <Link className="hero-cta" to="/browse">Find your place <span aria-hidden="true">↗</span></Link>
       </div>
     </section>
   )
