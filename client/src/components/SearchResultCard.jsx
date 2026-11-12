@@ -7,14 +7,15 @@ export default function SearchResultCard({ listing, selected, onSelect, preview 
   const [imageFailed, setImageFailed] = useState(false)
   const canMap = listing.mapStatus === 'resolved' && listing.coordinates
   const type = listing.propertyType ? listing.propertyType[0].toUpperCase() + listing.propertyType.slice(1) : 'Property'
+  const PhotoContainer = preview ? 'div' : Link
   return (
     <article id={`listing-${listing._id}`} className={`sr-card${selected ? ' is-selected' : ''}`} aria-label={listing.name}>
-      <div className="sr-card-photo">
+      <PhotoContainer className="sr-card-photo" {...(!preview && { to: `/properties/${listing._id}`, 'aria-label': `View ${listing.name}` })}>
         {listing.photos[0] && !imageFailed
           ? <img src={listing.photos[0].url} alt={preview ? `Illustrative interior for ${listing.name}` : listing.name} loading="lazy" onError={() => setImageFailed(true)} />
           : <div className="sr-photo-empty"><SearchIcon name="image" size={32} /><span>No photo available</span></div>}
         <span className="sr-listing-badge">{listing.listingType === 'room' ? 'Private room' : 'Entire place'}</span>
-      </div>
+      </PhotoContainer>
       <div className="sr-card-body">
         <p className="sr-property-type"><SearchIcon name={['apartment', 'condo'].includes(listing.propertyType) ? 'apartment' : 'house'} size={16} />{type}</p>
         <h2>{preview ? listing.name : <Link to={`/properties/${listing._id}`}>{listing.name}</Link>}</h2>

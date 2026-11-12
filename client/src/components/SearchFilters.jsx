@@ -41,7 +41,7 @@ export default function SearchFilters({ params, filters, onChange, onClear }) {
         </div>
         <div className="sr-checkbox-row">{['parking', 'petsAllowed'].map((field) => filters[field].some(({ value }) => value === true) && <label key={field}><input type="checkbox" checked={params.get(field) === 'true'} onChange={(e) => onChange(field, e.target.checked ? 'true' : '')} />{field === 'parking' ? 'Parking included' : 'Pets allowed'}</label>)}</div>
         <fieldset className="sr-utility-options"><legend>Included utilities</legend><div className="sr-checkbox-row">{filters.utilities.map(({ value }) => <label key={value}><input type="checkbox" checked={(params.get('utilities')?.split(',') ?? []).includes(value)} onChange={() => toggleUtility(value)} />{title(value)}</label>)}</div></fieldset>
-        <p className="sr-filter-note">Distance is straight-line miles to Old Main. Dates must fit within the listing’s availability.</p>
+        <p className="sr-filter-note">Dates must fit within the listing’s availability.</p>
       </div>}
     </div>
   )

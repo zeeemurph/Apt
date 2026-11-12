@@ -62,6 +62,26 @@ remained below it, and there was no horizontal overflow. The shared App shell
 provides route coverage; authenticated routes were not individually rechecked.
 No public deployment or broader-team migration was performed.
 
+## Browse layout and navigation (November 11, 2026)
+
+Browse card photos (including the missing-photo fallback) link to the same
+`/properties/:id` detail route as the title. The fixture preview keeps its
+photos unlinked because its records have no detail pages. Above 700px, the
+list and map share a viewport-based height; the keyboard-focusable listing pane
+scrolls independently, including pagination, and the map no longer sticks during
+page scrolling. Narrow screens retain the existing Listings/Map toggle.
+Loading, empty, error, retry and map-selection behavior use the existing contracts.
+The distance disclaimer is removed from results and expanded filters, and the
+shared footer no longer links to Help. Help remains in the main navigation.
+
+Verification: `npm test --prefix client` (ten passing tests),
+`npm run lint --prefix client`, and `npm run build --prefix client` from `Apt/`.
+Local browser review used the isolated, read-only search demo with synthetic
+records: both panes measured 620px; list scrolling changed its scroll offset
+while the page stayed at zero; clicking a photo opened its matching detail page.
+The footer link and results disclaimer were absent. No shared database writes,
+provider calls, public deployment, or narrow-screen browser review were performed.
+
 ## Listing messaging (October 28, 2026)
 
 The new `/messages` page has a searchable conversation sidebar and a selected

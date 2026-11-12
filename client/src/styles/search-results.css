@@ -49,7 +49,7 @@
 .sr-card { min-width: 0; overflow: hidden; border: 1px solid #dce4eb; border-radius: 10px; background: #fff; transition: border-color .15s, box-shadow .15s; }
 .sr-card:hover { border-color: #98b2cb; }
 .sr-card.is-selected { border-color: var(--sr-blue); box-shadow: 0 0 0 2px var(--sr-blue); }
-.sr-card-photo { position: relative; aspect-ratio: 1.5; overflow: hidden; background: #eef2f5; }
+.sr-card-photo { display: block; position: relative; aspect-ratio: 1.5; overflow: hidden; background: #eef2f5; text-decoration: none; }
 .sr-card-photo img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .sr-listing-badge { position: absolute; top: 12px; left: 12px; padding: 4px 9px; border-radius: 4px; font-size: 10px; background: #fffef5f2; color: #354552; box-shadow: 0 1px 5px #0000000d; }
 .sr-photo-empty { display: flex; height: 100%; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: #8296a6; font-size: 11px; background: linear-gradient(130deg, #edf2f6, #e0e8ee); }
@@ -66,7 +66,7 @@
 .sr-distance { display: flex; align-items: center; gap: 3px; font-size: 9px; color: #637889; white-space: nowrap; }
 .sr-map-action { display: flex; align-items: center; justify-content: center; gap: 1px; min-height: 30px; border: 0; font-size: 10px !important; font-weight: 650 !important; color: var(--sr-blue) !important; padding: 4px 2px; }
 .sr-map-action:disabled { color: #697b8c !important; opacity: 1 !important; font-weight: 400 !important; }
-.sr-results-map { position: sticky; top: 18px; min-width: 0; }
+.sr-results-map { min-width: 0; }
 .sr-map-panel { border: 1px solid #dce4eb; border-radius: 10px; overflow: hidden; background: #fff; }
 .sr-map-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 15px 16px; }
 .sr-map-heading h2 { font-size: 13px; line-height: 1.4; font-weight: 650; color: #243f56; margin: 0 0 3px; }
@@ -92,7 +92,6 @@
 .sr-map-empty { top: 45%; text-align: center; }
 .sr-pagination { display: flex; justify-content: space-between; align-items: center; padding: 22px 0 10px; font-size: 11px; color: #6c7f8f; }
 .sr-pagination button { border: 1px solid #dce4eb; border-radius: 5px; color: #254e74; background: #fff; padding: 8px 12px; }
-.sr-results-note { font-size: 10px; color: #788a98; padding-top: 12px; }
 .sr-empty-state { display: flex; min-height: 340px; align-items: center; justify-content: center; flex-direction: column; text-align: center; border: 1px dashed #ccd9e3; border-radius: 10px; padding: 30px; color: #53799b; }
 .sr-empty-state h2 { margin: 18px 0 8px; color: #264c6b; font-weight: 600; font-size: 20px; }
 .sr-empty-state p { color: #6b7d8b; font-size: 13px; max-width: 290px; }
@@ -105,6 +104,15 @@
 .sr-brand-footer img { display: block; width: 150px; height: 150px; object-fit: contain; }
 .sr-brand-footer p { color: #264c6b; font-size: 14px; }
 .sr-brand-footer p span { display: block; margin-top: 5px; color: #637889; font-size: 11px; }
+@media (min-width: 701px) {
+  .sr-results-layout { height: clamp(560px, calc(100svh - 340px), 950px); align-items: stretch; }
+  .sr-results-list { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 3px 8px 3px 3px; }
+  .sr-results-map { min-height: 0; }
+  .sr-map-panel { height: 100%; display: flex; flex-direction: column; }
+  .sr-map-heading, .sr-map-caption { flex-shrink: 0; }
+  .sr-map-stage { flex: 1; min-height: 0; }
+  .sr-leaflet-map { height: 100%; max-height: none; }
+}
 @media (min-width: 1400px) { .sr-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1750px) { .search-results { font-size: 16px; } .sr-card h2 { font-size: 16px; } .sr-distance { font-size: 11px; } .sr-card-features { font-size: 12px; } .sr-map-action { font-size: 12px !important; } }
 @media (max-width: 1000px) { .search-results { padding: 0 24px 24px; } .sr-results-layout { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 18px; } .sr-card-grid { grid-template-columns: 1fr; } .sr-card-photo { aspect-ratio: 1.8; } .sr-filters { flex-basis: 100%; } .sr-distance { font-size: 11px; } .sr-map-action { font-size: 12px !important; } .sr-card h2 { font-size: 16px; } }
