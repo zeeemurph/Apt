@@ -21,6 +21,29 @@ Configure `server/.env` using `server/.env.example`, then run `npm run dev` from
 this directory. Existing MongoDB models use the `Users` and `Properties` databases.
 Never commit credentials or private listing/applicant information.
 
+To run the built app with the configured persistent database (without a review
+banner or seeded messaging data):
+
+```sh
+npm run build --prefix client
+cd server
+HOST=127.0.0.1 PORT=5183 npm start
+```
+
+Open `http://127.0.0.1:5183`. The regular server serves the client and API together;
+client deep links work, and unknown `/api` routes return JSON 404 responses.
+It reads `server/.env`; use existing accounts from that database. A session from
+the disposable messaging demo expires when switching to this server. The
+`dev:messaging-demo` command remains a separate synthetic review tool.
+
+October 28 live-data switch: the regular server replaced the disposable demo on
+port 5183. Read-only integration checks confirmed existing-account login, search
+with 14 stored listings, filter metadata and the account's empty persistent inbox.
+The landing, browse and messages client routes returned the built app without
+the injected demo banner. Chrome refresh removed the banner and redirected the
+old demo session to sign-in. No listing or message was created during these checks.
+This runs locally against the configured team database; it is not a public deployment.
+
 ## Search-results work
 
 The [backend interface, setup, validation and limitations](server/README.md) describe
