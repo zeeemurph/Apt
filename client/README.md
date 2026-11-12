@@ -206,6 +206,48 @@ control safely blocked on provider timeout. The database now has **14 total list
 [Exact demo inputs](../docs/listing-demo-inputs-2026-10-22.json) are ready for
 October 22. See [the backend contract](../server/README.md#listing-writes-and-location-meaning).
 
+## Manual listing-flow review (October 21, 2026)
+
+Used computer use to manually enter a public Spring 2027 sublet from
+[Penn State's off-campus housing site](https://livingoffcampus.psu.edu/housing/property/alight-state-college/ocpqt8dwcz).
+The local Vite client used the actual auth, profile and property routes against
+a fresh disposable MongoDB. The test server loaded only the configured photo
+service credential; it did not load the shared database connection or location
+provider credentials. The imported description labels the record as a local test
+and preserves source uncertainties, including conflicting utility information.
+
+Browser evidence: required-address validation and the equal-date backend error
+worked. Correcting the dates allowed text-only creation and navigation to the
+saved detail page. The record appeared in Profile and Browse; searching its
+building name found it through the description. After explicit approval for
+external photo storage, all four source images uploaded through Edit Listing
+to the configured Cloudinary account. Refresh retained the photos and listing
+details, all four gallery selectors worked, and Profile/Browse displayed the
+listing with a thumbnail. Captured browser warning/error logs were empty.
+Creation with photos in the initial POST was not completed in this review;
+the successful live photo upload used the subsequent edit request.
+
+Observed form gaps: there is no property-name entry, so the building name must
+go in the description; an unspecified parking value displays as “Not included”;
+an empty roommate count displays blank on the detail page but reopens as 0 in
+Edit Listing. Unspecified deposit and management company were left blank.
+These are observations, not implemented fixes. Live geocoding/postal verification,
+shared-database integration, mobile layout and photo size/count rejection were
+not tested. The local database is discarded when the review server stops;
+uploaded Cloudinary assets have a separate lifecycle.
+
+Follow-up browser review on October 21: reordered this test listing's saved
+photo array to put the living-room photo first, followed by the other apartment
+photos, with the floor plan last. The current editor has no reorder control;
+this was a targeted disposable-database update retaining all four existing
+Cloudinary assets, not a new automatic image-classification rule. Signed out of
+the subleaser account and signed in through the browser as a separate synthetic
+sublessee. Profile confirmed the Sublessee role; Browse showed the listing with
+the apartment-photo cover, and its detail page opened with the floor plan as the
+fourth thumbnail. The navigation contained zero “Post a Listing” links and the
+detail page had no “Edit Listing” link. Browser warning/error logs were empty.
+This is local application evidence, not shared-database integration evidence.
+
 ## Listing wording and headings (October 21, 2026)
 
 Listing entry links now say **Post a Listing**, and `/create` is headed
@@ -221,6 +263,20 @@ errors or warnings were reported. Submission and uploads were not retested for
 this text/style change; the demo blocks listing writes.
 
 ## Integrated search
+
+Create-listing browser verification (October 13, 2026): the current production
+build was served with the actual auth, profile and property routes against a
+fresh disposable MongoDB, without loading `.env` or provider credentials.
+Signed-out `/create` redirected to login; a synthetic subleaser could open the
+form with its lease-owner name prefilled. Required-field validation worked.
+Both private-room and entire-apartment submissions saved and opened their detail
+pages. The room listing preserved roommates, fractional bathrooms, parking,
+utilities, dates and price, and appeared in both Profile and API-backed Browse.
+Equal availability dates displayed the backend validation error; correcting the
+date enabled a successful retry. No browser error/warning logs were reported.
+No create-flow regression was found. This check used no photos; live Cloudinary
+uploads, shared-database writes and live location providers remain unverified.
+The regular search demo still blocks listing writes by design.
 
 The authenticated `/browse` route now uses the reviewed search UI. Its loader in
 `utils/searchResults.js` requests `/api/properties/search` and
