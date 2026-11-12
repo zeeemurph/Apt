@@ -91,3 +91,18 @@ returning to “Using the website” from releasing the sticky sidebar by 16px.
 Local browser review at 1707px confirmed the sidebar stays at 112px from the
 viewport top when switching from Address verification back to Using the website.
 The client build passes; mobile keeps its existing 24px section margin.
+
+## Open the guide at the top (November 11, 2026)
+
+Entering `/help` without a topic fragment now resets document scroll to zero
+before paint. The homepage’s “New to subletting? Visit Help” link therefore opens
+at “Your Subletting Guide” instead of retaining the homepage’s scroll position.
+This applies to both desktop and mobile layouts. Explicit topic fragments retain
+native anchor navigation and the existing smooth-scroll behavior.
+
+Verification: client build and lint pass. Local browser checks of the homepage
+link confirmed `scrollY = 0` and the visible guide heading at 1707px and 520px
+widths. The browser clamped the requested 390px viewport to 520px; a physical phone
+was not checked. A narrow-layout topic-link check still reached
+`#subletting-basics` below the header. The built client is served by the existing
+local app; broader-team deployment remains unverified.
