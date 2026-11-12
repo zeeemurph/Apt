@@ -67,3 +67,27 @@ Limits: no public/team deployment, actual lease review, moderation/reporting
 workflow, or provider revalidation is included. Existing historical listings may
 predate the active address gate. Resource policies, links, and seasonal advice
 should be rechecked when the app changes.
+
+## Smooth topic navigation (November 11, 2026)
+
+The six “On this page” anchors now smoothly scroll the document to their existing
+section IDs in both desktop and stacked mobile layouts. The CSS applies only
+while Help is mounted and when the user has no reduced-motion preference; reduced
+motion retains native instant navigation. Native fragment URLs, keyboard links,
+and the existing sticky-header clearance are preserved. No JavaScript handlers,
+dependencies, or feature interfaces changed.
+
+Verification: client build and lint pass. Local Vite browser review confirmed
+computed smooth scrolling and movement through intermediate positions before
+settling at the requested section on desktop (1707 CSS pixels) and the stacked
+layout (520 CSS pixels). Destinations remained below the sticky header; the narrow
+layout had no horizontal overflow. The browser clamped the requested 390-pixel
+viewport to 520, so narrower widths and physical mobile devices remain unverified.
+No backend or shared deployment was involved.
+
+Desktop anchor clearance now matches the sidebar's sticky top: the global
+header-plus-16px scroll padding combines with an 8px section margin. This prevents
+returning to “Using the website” from releasing the sticky sidebar by 16px.
+Local browser review at 1707px confirmed the sidebar stays at 112px from the
+viewport top when switching from Address verification back to Using the website.
+The client build passes; mobile keeps its existing 24px section margin.

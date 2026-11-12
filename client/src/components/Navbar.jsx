@@ -1,13 +1,30 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { useLayoutEffect, useRef } from 'react'
 import { useAuth } from '../context/auth.js'
 import '../styles/profile.css'
 
 function Navbar() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const navbarRef = useRef(null)
+
+  useLayoutEffect(() => {
+    const navbar = navbarRef.current
+    const root = document.documentElement
+    const updateHeight = () => {
+      root.style.setProperty('--site-header-height', `${navbar.getBoundingClientRect().height}px`)
+    }
+    updateHeight()
+    const observer = new ResizeObserver(updateHeight)
+    observer.observe(navbar)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--site-header-height')
+    }
+  }, [])
 
   return (
-    <nav className="navbar">
+    <nav className="navbar" ref={navbarRef}>
       <Link to="/" className="navbar-logo">
         <img className="navbar-brand-mark" src="/logo-no-text.png" alt="" width="44" height="44" />
         <span>Nittany Leasing</span>

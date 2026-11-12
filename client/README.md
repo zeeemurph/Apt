@@ -45,6 +45,23 @@ or shared database integration evidence is claimed.
 
 # Apt client
 
+## Persistent site header (November 11, 2026)
+
+The shared Navbar stays at the viewport top on every route, including at the
+footer. Sticky positioning preserves its space in the layout; its stacking layer
+keeps page content beneath it. A ResizeObserver measures the header as links or
+screen widths change, supplying `--site-header-height` for document scroll padding
+and the Help sidebar offset. Topic links and focused fields can scroll below the
+header, including when navigation wraps on mobile. No API contract changes.
+
+Verification: `npm run build --prefix client` and `git diff --check` from `Apt/`.
+Local browser review on the built app at port 5183 confirmed the header at top 0
+after Help topic navigation and at the page bottom, with the Help sidebar below
+it. At 390 CSS pixels, the wrapped header measured 126 pixels, topic headings
+remained below it, and there was no horizontal overflow. The shared App shell
+provides route coverage; authenticated routes were not individually rechecked.
+No public deployment or broader-team migration was performed.
+
 ## Listing messaging (October 28, 2026)
 
 The new `/messages` page has a searchable conversation sidebar and a selected

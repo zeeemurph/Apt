@@ -1,16 +1,24 @@
+/* Native topic anchors scroll the document in both responsive layouts. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.help-page) { scroll-behavior: smooth; }
+}
 .help-page { max-width: 1240px; margin: 0 auto; padding: 56px 40px 72px; }
 .help-header { max-width: 700px; padding-bottom: 40px; }
 .help-eyebrow { color: #59748b; font-size: 11px; font-weight: 650; letter-spacing: 1.4px; margin-bottom: 12px; }
 .help-header h1 { font-size: clamp(42px, 6vw, 64px); margin-bottom: 18px; }
 .help-header > p:not(.help-eyebrow) { color: #586b7a; font-size: 17px; line-height: 1.7; margin-bottom: 24px; }
 .help-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; border-top: 1px solid #dce4eb; padding-top: 36px; align-items: start; }
-.help-topics { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 6px; }
+.help-topics { position: sticky; top: calc(var(--site-header-height, 88px) + 24px); display: flex; flex-direction: column; gap: 6px; }
 .help-topics > p { font-size: 11px; letter-spacing: 1.3px; color: #637889; margin-bottom: 12px; }
 .help-topics a { display: flex; gap: 12px; padding: 10px 8px; border-radius: 6px; color: #264660; text-decoration: none; }
 .help-topics a span { color: #637889; font-size: 11px; padding-top: 2px; }
 .help-topics a:hover { background: #edf4fa; }
 .help-content { min-width: 0; }
 .help-content > section { scroll-margin-top: 24px; padding-bottom: 40px; margin-bottom: 36px; border-bottom: 1px solid #dce4eb; }
+@media (min-width: 801px) {
+  /* Global scroll padding adds header + 16px; match the sidebar's header + 24px. */
+  .help-content > section { scroll-margin-top: 8px; }
+}
 .help-content > section:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
 .help-content h2 { margin-bottom: 20px; font-size: clamp(24px, 3vw, 30px); }
 .help-content h3 { font-size: 17px; margin-bottom: 12px; }
