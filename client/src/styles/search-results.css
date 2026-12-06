@@ -45,6 +45,8 @@
 .sr-results-toolbar select { border: 0; color: var(--sr-ink); font-weight: 600; background: #fff; max-width: 175px; }
 .sr-results-layout { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .sr-results-list { min-width: 0; }
+.sr-cluster-results { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; color: var(--sr-muted); font-size: 12px; }
+.sr-cluster-results button { border: 1px solid #cbd7e3; border-radius: 5px; padding: 8px 10px; background: #fff; color: var(--sr-blue); }
 .sr-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
 .sr-card { min-width: 0; overflow: hidden; border: 1px solid #dce4eb; border-radius: 10px; background: #fff; transition: border-color .15s, box-shadow .15s; }
 .sr-card:hover { border-color: #98b2cb; }
@@ -79,16 +81,18 @@
 .sr-leaflet-map .leaflet-control-attribution { background: #ffffffe8; font-size: 9px; }
 .sr-leaflet-map .leaflet-control-attribution a { color: #14478a; }
 .sr-price-pin { background: transparent; border: 0; display: flex; justify-content: center; align-items: end; }
-.sr-pin-label { display: inline-block; position: relative; background: #fff; color: #174674; padding: 6px 11px; border: 1px solid #d0dae3; border-radius: 6px; box-shadow: 0 2px 8px #1c35492b; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.sr-pin-label { display: grid; place-items: center; width: 100%; height: 100%; position: relative; background: #fff; color: #174674; border: 1px solid #d0dae3; border-radius: 6px; box-shadow: 0 2px 8px #1c35492b; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .sr-pin-label::after { content: ''; position: absolute; bottom: -5px; left: calc(50% - 4px); width: 8px; height: 8px; background: inherit; border-bottom: 1px solid #d0dae3; border-right: 1px solid #d0dae3; transform: rotate(45deg); }
-.sr-price-pin.is-selected .sr-pin-label { background: var(--sr-blue); color: #fff; border-color: var(--sr-blue); }
-.sr-price-pin.is-selected .sr-pin-label::after { border-color: var(--sr-blue); }
+.sr-cluster-pin .sr-pin-label, .sr-price-pin.is-selected .sr-pin-label { background: var(--sr-blue); color: #fff; border-color: var(--sr-blue); }
+.sr-cluster-pin .sr-pin-label::after, .sr-price-pin.is-selected .sr-pin-label::after { border-color: var(--sr-blue); }
+.sr-cluster-pin .sr-pin-label { transition: box-shadow .24s ease-out; }
+.sr-cluster-pin.is-group-selected .sr-pin-label, .sr-cluster-pin.is-selected .sr-pin-label { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--sr-blue); }
 .sr-pin-popup p { font-size: 10px; color: #6c7e8d; margin: 0 0 8px !important; }
 .sr-pin-popup button { display: block; width: 100%; border: 0; border-top: 1px solid #e5ebf0; text-align: left; padding: 10px 0; font-size: 12px; color: #14478a; background: #fff; }
 .sr-map-caption { padding: 11px 15px; display: flex; justify-content: space-between; gap: 8px; color: #6a7d8d; font-size: 9px; }
 .sr-map-caption > span:first-child { display: flex; align-items: center; gap: 5px; }
 .sr-map-caption i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--sr-blue); }
-.sr-tile-notice, .sr-map-empty { position: absolute; z-index: 1; left: 16px; right: 16px; top: 14px; padding: 10px; background: #ffffffed; color: #475b70; border: 1px solid #d3dee8; border-radius: 6px; font-size: 11px; }
+.sr-tile-notice, .sr-map-empty { position: absolute; z-index: 1; left: 16px; right: 16px; top: 14px; padding: 10px; background: #ffffffed; color: #475b70; border: 1px solid #d3dee8; border-radius: 6px; font-size: 11px; pointer-events: none; }
 .sr-map-empty { top: 45%; text-align: center; }
 .sr-pagination { display: flex; justify-content: space-between; align-items: center; padding: 22px 0 10px; font-size: 11px; color: #6c7f8f; }
 .sr-pagination button { border: 1px solid #dce4eb; border-radius: 5px; color: #254e74; background: #fff; padding: 8px 12px; }
@@ -155,7 +159,7 @@
   .sr-results-map { position: static; }
 }
 @media (max-width: 440px) { .sr-card-grid { grid-template-columns: 1fr; } .sr-card-photo { aspect-ratio: 1.65; } .sr-card h2 { font-size: 17px; } .sr-price { font-size: 22px; } .sr-card-features, .sr-distance { font-size: 12px; } .sr-property-type { font-size: 11px; } .sr-map-action { padding: 8px 3px; } }
-@media (prefers-reduced-motion: reduce) { .sr-card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sr-card, .sr-cluster-pin .sr-pin-label { transition: none; } }
 
 /* Compact mobile browse; all existing desktop geometry above remains intact. */
 .sr-mobile-heading, .sr-mobile-filters, .sr-mobile-listing-type { display: none; }

@@ -1,3 +1,5 @@
+import { canMapListing } from './searchResults.js'
+
 // Synthetic review data in the search API's shape. No backend calls or real listings.
 const photo = (id) => ({ url: `https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&q=80` })
 const defaults = {
@@ -74,7 +76,12 @@ export function searchPreview(params, records = previewListings) {
   if (params.get('previewState') === 'empty') items = []
   const page = Math.max(1, Math.min(10000, Math.floor(Number(params.get('page')) || 1)))
   const pageSize = 6
-  return { items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length, page, pageSize, totalPages: Math.ceil(items.length / pageSize), mapScope: 'current_page' }
+  return {
+    items: items.slice((page - 1) * pageSize, page * pageSize),
+    total: items.length, page, pageSize, totalPages: Math.ceil(items.length / pageSize),
+    mapScope: page === 1 ? 'all_results' : 'current_page',
+    ...(page === 1 && { map: { items: items.filter(canMapListing), total: items.length } }),
+  }
 }
 
 export function loadPreviewSearch(params, { signal } = {}) {

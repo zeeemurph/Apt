@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import '../styles/help.css'
 
@@ -12,12 +12,6 @@ const sections = [
 ]
 
 export default function Help() {
-  useLayoutEffect(() => {
-    // Route navigation retains the previous page's scroll position by default.
-    // Leave explicit topic fragments to the browser's native anchor navigation.
-    if (!window.location.hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-  }, [])
-
   useEffect(() => {
     const previousTitle = document.title
     document.title = 'Help · Nittany Leasing'

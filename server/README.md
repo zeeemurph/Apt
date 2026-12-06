@@ -11,6 +11,52 @@ The development-only `/search-preview` remains fixture-backed.
 
 ## Setup and verification
 
+### Geographic posting retest (December 1, 2026)
+
+The relaxed posting policy passed **10 of 10** published addresses as written,
+up from **3 of 10** with the October policy. The retest used the client's address
+formatter, the authenticated listing POST route, live Geoapify and disposable
+MongoDB with a local photo adapter. All 10 saved with a resolved map point and
+`postal.status: not_checked`. A fabricated street number was rejected because
+Geoapify returned zero building confidence. A missing city was rejected before
+the provider call. Neither control uploaded a photo or created a listing.
+
+| Published input | Prior result | Retest | Match evidence |
+| --- | --- | --- | --- |
+| 532 E College Ave, State College, PA 16801 | Blocked | Saved | Amenity, `inner_part`. [The Rise](https://risestatecollege.com/contact) |
+| 350 Squirrel Drive, State College, PA 16801 | Saved | Saved | Building, `full_match`. [Aspen](https://www.aspenstatecollege.com/contact/) |
+| 330 W College Ave, State College, PA 16801 | Blocked | Saved | Two same-address amenities about 6 m apart. [Yugo Echelon](https://yugo.com/en-us/global/united-states-of-america/state-college-pa/echelon) |
+| 501 Vairo Blvd, State College, PA 16803 | Saved | Saved | Building, `full_match`. [The Pointe](https://www.pointestatecollege.com/contact/) |
+| 348 Blue Course Drive, State College, PA 16803 | Blocked | Saved | Two same-address amenities about 8 m apart. [Alight](https://alight-statecollege.com/wp-content/uploads/sites/17/2024/09/2025-26-Sample-Housing-Agreement-Alight-State-College-Clean-Version.pdf#page=1) |
+| 736 E Foster Avenue, State College, PA 16801 | Blocked | Saved | Amenity with provider ZIP 16802. [East Side](https://www.gnrealty.com/east-side-apartments) |
+| 418 Westerly Pkwy, State College, PA 16801 | Saved | Saved | Building, `full_match`. [The Retreat](https://www.retreatwesterly.com/) |
+| 459 Bigler Road, University Park, PA 16802 | Blocked | Saved | Building with provider city State College. [Penn State](https://liveon.psu.edu/university-park/mail-services) |
+| 138 Bluestar Way, University Park, PA 16802 | Blocked | Saved | Building with provider city State College. [Penn State](https://liveon.psu.edu/university-park/mail-services) |
+| 236 Duff Drive, University Park, PA 16802 | Blocked | Saved | Building with provider city State College. [Penn State](https://liveon.psu.edu/university-park/mail-services) |
+
+All 69 server tests and the client build passed. The fixture-based listing demo
+also passed sign-in, posting and readback with one saved listing and zero live
+provider calls. The retest used local data only. The shared deployment, Cloudinary
+and postal deliverability were outside its scope.
+
+For a live demo, start the local [live-review server](#poster-and-searcher-demo-logins)
+and use Aspen's address above. For a demo insulated from a Geoapify outage, start
+the [fixture-based listing demo](#listing-validation-browser-demo) ahead of time
+with MongoDB's test binary already available. Use `100 Synthetic Street`,
+`Example City`, `PA`, `00000` and `United States`. The fixture demo uses synthetic
+results and disposable local storage.
+
+### Incomplete listing address fix (November 18, 2026)
+
+The [submission retest handoff](../docs/address-submission-retest-2026-11-18.md)
+records a reproduced Geoapify timeout on the usability test's placeholder,
+successful live submission of a public address through disposable local routes,
+and the fix: check the existing required address format before calling Geoapify.
+Incomplete addresses now return 422 with full-address instructions and
+`geocoding.status: not_requested`; actual provider failures still return 503.
+All 63 backend tests pass. The handoff distinguishes local route evidence from
+browser/deployed-app verification and documents the result/consumer change.
+
 ### Address gate reactivated locally (October 28, 2026)
 
 The ignored `server/.env` now sets `ADDRESS_VERIFICATION_ENABLED=true`.
@@ -147,6 +193,7 @@ endpoint, absent/unknown statuses are not assumed publishable.
 | `availableFrom`, `availableUntil` | ISO date strings (`YYYY-MM-DD`); the listing must cover the requested stay. |
 | `sort` | `newest` (default), `price_asc`, `price_desc`, `distance_asc`. Unknown distances sort last. |
 | `page`, `pageSize` | Defaults 1 and 12; page is 1–10000 and page size is 1–48. |
+| `includeMap` | Optional `true` includes the map for all matches. Browse requests it with the first card page. |
 
 Filters across different fields use AND. Sort ties use `_id`. Unknown parameters,
 duplicate scalar parameters, invalid options/ranges/dates return HTTP 400.
@@ -168,9 +215,20 @@ Each item contains `_id`, `name` (property name or address fallback), `address`,
 `propertyType` (nullable), `listingType`, `pricePerMonth`, bedrooms/bathrooms,
 availability dates, amenity fields, photo URLs, `mapStatus`, `verificationStatus`,
 `coordinates` and `distance`. It excludes owner/lease-owner fields, photo storage
-IDs, provider evidence and edit revision. IDs join cards to pins. Only current-page
-items with resolved coordinates should become pins; an unresolved listing still
-has a card. Shared coordinates may represent multiple listings.
+IDs, provider evidence and edit revision. An unresolved listing still has a card.
+
+With `includeMap=true`, the same filtered search returns `mapScope: "all_results"`
+and `map: { items, total }` alongside the card page. `map.total` counts all matching
+listings. `map.items` contains the sorted matches with resolved coordinates in
+range, including listings beyond the current page. Each entry contains its ID,
+coordinates and the fields needed to display its pin and card, with at most one
+photo URL. IDs join cards to pins. Shared coordinates may represent multiple
+listings. Requests without `includeMap` retain `mapScope: "current_page"`.
+
+The map and first card page come from one aggregation. Browse keeps that map
+snapshot when appending card pages and refreshes it on a new search. The map
+payload grows with the number of mappable results and is subject to MongoDB's
+aggregation output limits.
 
 Coordinates use `{latitude, longitude}`. Leaflet's `[latitude, longitude]` order
 must be applied in the later frontend adapter, not guessed from legacy values.
@@ -213,30 +271,38 @@ write routes, where kept photos and actual upload files can be counted together.
 `removePhotos(photos)` adapters for deterministic tests and the local demo.
 Production defaults retain the existing Cloudinary behavior and credentials.
 
-### Current geographic-only posting decision (October 21)
+### Current geographic-only posting policy
 
-Jacob subsequently requested that only Geoapify be required for now. The router's
-default resolver is `resolveGeographicLocation(address, {geocodeAddress?, policy?})`.
-It makes one geographic request and never calls Lob. The interim code-defined
-`geographic-building-amenity-v2` policy accepts valid-coordinate `building` or
-`amenity` candidates with `full_match`, overall/building confidence both 1.0,
-and agreeing house number, street, city, state, ZIP5 and US country. Common street
-suffix/direction abbreviations are normalized. The supported submitted format is
-`[optional place name] number street [unit], city, ST ZIP`; unknown components stay
-unresolved. Unit existence/deliverability is not checked. Strong exact candidates
-are filtered before ambiguity is assessed, so weaker/different-address alternatives
-do not hide a qualifying location. Exactly coincident qualifying records can be
-one location, preferring building there; distinct qualifying coordinates still block.
-No geographic distance threshold silently merges locations. Pure assessment is in
-`utils/geographicAcceptance.js`, separate from provider translation. The schema now
-preserves returned address components and the chosen `selectedCandidateIndex`. Posting does not
-depend on the combined module's blank `GEO_*` environment policy settings.
+The router uses `resolveGeographicLocation(address, {geocodeAddress?, policy?})`
+with Geoapify. The `geographic-building-amenity-v3` policy accepts a `building`
+or `amenity` with valid coordinates, `full_match` or `inner_part`, and positive
+overall and building confidence. The U.S. country, normalized house number and
+street, and state must agree. City and ZIP must also agree except for the documented
+Pennsylvania variants. ZIP 16802 may use University Park or State College, and a
+State College address may have ZIP 16801 in one source and 16802 in the other.
+The stored address retains the submitted city and ZIP. These allowances address
+geographic provider disagreements and do not establish a postal correction.
+
+Exact city and ZIP take precedence, followed by `full_match`. Coincident
+records can describe one location, with building precision preferred. When all
+preferred records are amenities that agree on the full civic address and every
+pair is within 10 meters, the first returned location represents the group.
+Other distinct locations remain unresolved. This is a local map deduplication
+decision based on the two duplicate cases in the retest. Common street suffix
+and direction abbreviations are normalized. The supported input is
+`[optional place name] number street [unit], city, ST ZIP`. Unit existence
+and deliverability are outside this check.
+
+Pure assessment lives in `utils/geographicAcceptance.js`. The resolver retains
+the provider's address components, confidence and precision, along with the
+chosen `selectedCandidateIndex`. The independent combined geographic/postal
+module uses its own `GEO_*` settings.
 
 Success stores `verificationStatus: geographic_match`, `postal.status: not_checked`,
 the geographic evidence, policy ID, timestamp, map coordinates and campus distance.
 It does not claim postal deliverability or verified existence. The publication gate
 accepts this resolved geographic result or an existing `verified_existing` result.
-No match, ambiguity, partial/coarse/weak matches return 422; missing Geoapify setup
+No match, unresolved ambiguity and coarse results return 422. Missing Geoapify setup
 or provider errors return 503. Missing setup and temporary outages have distinct
 display messages. The existing client shows either beside submit and highlights
 Address. Address changes still check again; accepted unchanged evidence can be reused.

@@ -106,3 +106,16 @@ widths. The browser clamped the requested 390px viewport to 520px; a physical ph
 was not checked. A narrow-layout topic-link check still reached
 `#subletting-basics` below the header. The built client is served by the existing
 local app; broader-team deployment remains unverified.
+
+## FAQ slide animation (December 1, 2026)
+
+All three FAQ answers on `/help` slide open and closed over 240 ms. The native
+disclosure controls support keyboard activation. Reduced motion and browsers
+without `::details-content` support use the instant toggle.
+
+From `Apt/client`, run `npm run dev` and open `/help` to try the three FAQs.
+The client build, lint, and 20 tests passed. A local Chrome check of the built
+route at 1280 and 390 CSS pixels confirmed intermediate heights in both
+directions and full answer height when expanded. Enter toggled the disclosure,
+Tab reached the answer links when expanded, and emulated reduced motion toggled
+instantly. Shared deployment and other browsers were outside this check.

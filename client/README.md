@@ -1,3 +1,45 @@
+## Address fields for posting a sublet
+
+`/create` collects street address, city, state, ZIP code, and country. Country
+defaults to United States. The U.S. form requires all five fields and accepts
+five-digit ZIP codes and ZIP+4. Selecting another country makes the region and
+postal code optional. Enter the street number and any unit in Street address.
+The edit form reads the saved address string as a single field.
+
+The create form assembles the address string for `POST /api/properties` and sends
+the selected ISO country code alongside it in the multipart `data` JSON. The
+existing listing address field stores the result, including the country name for
+non-U.S. selections. When `ADDRESS_VERIFICATION_ENABLED=true`, a supplied
+non-U.S. country returns HTTP 422 with `field: countryCode` before any provider
+lookup or photo upload. Existing callers can continue to send the address string
+alone. No new setup or database migration is required.
+
+Run `npm test`, `npm run lint`, and `npm run build` from `Apt/client`, and
+`npm test` from `Apt/server`. All 17 client and 64 server tests passed, along
+with lint and the build. A browser check against the disposable listing demo
+confirmed the U.S. default, switching to Canada, and highlighting missing
+street and malformed ZIP fields. The route suite used synthetic verification
+and disposable MongoDB to exercise successful U.S. posting, the country error,
+and non-U.S. posting with verification disabled. Live providers and the shared
+deployment were outside this verification.
+
+## Mobile field focus zoom (November 12, 2026)
+
+Shared `src/index.css` sets inputs, selects and textareas to 16px at widths up
+to 700px or when any pointer is coarse (including touch devices in landscape).
+This overrides smaller component fonts to prevent iOS focus zoom; the viewport
+still allows manual zoom. Login, listing, search/filter and messaging controls
+share this rule. Inputs, validation, API contracts and error handling are unchanged.
+No additional dependencies or setup are required.
+
+Verification: client tests, lint and production build pass. Local built-app browser
+review at an actual 520 CSS-pixel viewport confirmed 16px username/password text
+and no horizontal overflow; at 1920px the existing 12px desktop text remained.
+These are CSS/module and local rendering checks, not physical-iPhone keyboard
+evidence. Actual iOS focus behavior and broader-team deployment remain unverified.
+Run `npm test`, `npm run lint` and `npm run build` from `Apt/client`.
+Reference: [Flutter's documented iOS minimum form font size](https://docs.flutter.dev/ui/accessibility/web-accessibility).
+
 ## Shared page design (October 10, 2026)
 
 The landing, sign-in/sign-up, profile, property detail, and create/edit listing
@@ -357,11 +399,11 @@ Existing folder responsibilities are retained:
   brand assets. The compact mark appears in navigation and the favicon; the full
   logo appears in the search footer.
 
-Select a card's Map button to select its pin. Select a pin (or a listing in a
-shared-location popup) to highlight, reveal and focus the corresponding card.
-The map represents the current page only. Unresolved locations stay on cards
-without a pin. Multiple listings at exactly the same coordinates share a marker
-with a choice of listings. On mobile, Listings/Map controls switch views.
+Select a card's Map button to select its pin. Select a pin to highlight, reveal
+and focus the corresponding card. The map includes all matching listings with
+resolved locations, including listings beyond the first card page. Select a
+group bubble to see its members. Unresolved locations stay available as cards.
+On mobile, Listings/Map controls switch views.
 
 Search/filter/sort/page state is reflected in URL parameters. Changing filters
 resets pagination. The Preview state selector demonstrates loading, no results,
@@ -398,8 +440,54 @@ confidence policy and final campus-reference/verification wording remain open.
 The shared database and live providers have not been connected or modified.
 
 The Leaflet map retains the prototype's OSM tile URL and attribution. It uses
-Leaflet 1.9.4, fits only currently displayed pins, and does not prefetch areas.
+Leaflet 1.9.4, fits the search results' mappable locations, and does not prefetch areas.
 See the [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/).
+
+## Browse map zoom and listing groups
+
+Scroll or pinch over the map to zoom smoothly around the pointer. Wheel and
+trackpad gestures move about three times as far as in the first smooth-zoom
+version. As the map zooms, it scales the loaded tiles while the next ones load.
+Zooming out quickly can reveal areas that are still loading. With reduced
+motion enabled, the map applies fractional zoom changes directly. The zoom-out
+limit is the closest whole zoom level that fits Pennsylvania's extent in the
+current map pane.
+The state extent comes from the [Pennsylvania Fish and Boat Commission county map](https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Counties_OnLineShared/MapServer).
+
+When zoom settles, callouts group if more than 25% of their rectangular screen
+area overlaps.
+Each group bubble shows the number of listings it contains. Select it to ease
+the map toward the group over about 640 ms. The old cards fade out, and the
+matching cards slide into place. Each click adds at most 1.25 zoom levels and
+respects the zoom needed to keep the group in view. If distinct locations are
+still close at that scale, their bubbles slide apart and use lines to mark
+the locations. A group at a single location highlights its bubble and shows
+its cards at the current zoom. Listings with identical coordinates share a
+bubble during group expansion. With reduced motion enabled, both panes update
+immediately.
+On phones, the Listings tab shows the group count. At maximum zoom, callouts
+that would overlap are offset and connected to their original locations by
+lines, including listings at the same address. Show all listings clears the
+cards filter, and Show all pins also resets the map view.
+
+Use the [local app setup](../README.md#local-development) and open `/browse`,
+or open `/search-preview` in Vite development with sample listings. From `Apt`,
+run `npm test --prefix client`, `npm run lint --prefix client`, and
+`npm run build --prefix client`. The deterministic map tests cover the exact
+overlap threshold, group counts, and callout placement at maximum zoom.
+
+All 22 client tests, lint, and the production build passed. Chrome fixture
+checks on `/browse` covered wheel and trackpad input over the map, page input
+outside it, the popup, mouse and keyboard group activation, matching cards,
+individual callouts at a shared location, and the zoom-out limit at desktop
+and mobile widths. A Chrome fixture delayed replacement tiles by 650 ms. The
+map stayed visible as the same wheel input moved 1.5 zoom levels, up from 0.5.
+A separate Chrome fixture confirmed that six dense listings ease from zoom 15
+to 16.25, fade and slide the matching cards into place, and expand to five
+visible callouts when two listings share coordinates. Mobile and reduced-motion
+modes also passed.
+Safari gesture events were simulated. Physical Safari, physical phones, and
+shared deployment remain unverified.
 
 ## Original framework notes
 
@@ -591,3 +679,130 @@ setup, not broader-team deployment. Follow current [Tailscale Serve documentatio
 [MDN installability guidance](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
 and [Apple installation instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios)
 when reproducing on other machines.
+
+## Listing utilities (December 1, 2026)
+
+Create Listing and Edit Listing offer separate Natural gas and Heat choices,
+plus Hot water and Cable TV. Above the checkboxes, the right side of the
+helper-text row shows the selection count and the Select all text button.
+It changes to Clear all when all nine are checked. There is no additional setup.
+
+The existing `onSubmit(FormData)` interface still sends a `utilities` array in
+the listing data. The new supported values are `gas`, `heat`, `hot-water`, and
+`cable-tv`. Property details and search filters use the same labels as the form.
+The API continues to accept the older `gas/heat` value. On edit, it appears as a
+previous selection that the poster can explicitly replace. It remains searchable
+as its own value because it does not say which specific service was included.
+
+Run `npm test --prefix client`, `npm run lint --prefix client`,
+`npm run build --prefix client`, and `npm test --prefix server` from `Apt`.
+The server route tests use a disposable MongoDB with fixture location and photo
+adapters. They cover saving and filtering the new values and retaining legacy
+values after edit. Local Chrome checks covered desktop and mobile creation and
+mobile editing. The broader team's deployment was outside this verification.
+
+## Deposit entry and utility selection (November 18, 2026)
+
+The shared `ListingForm.jsx` used by Create Listing and Edit Listing now accepts
+the security deposit directly through an optional dollar-amount text field with
+a decimal keyboard hint and no stepper. Blank, zero, whole-dollar amounts and
+amounts with one or two decimal places are accepted. Negative amounts, nonnumeric
+text and excess decimal places use the existing highlighted-field validation.
+Enter plain numbers without dollar signs or grouping commas, such as `1500.50`.
+
+**Select all** above the six included utilities selects every option; unchecking
+it clears them. Individual choices remain editable, and partial selections show
+the native mixed checkbox state. Its state is derived from the current utility
+values, including values loaded for editing. The existing `onSubmit(FormData)`
+interface still sends the deposit as entered and utilities as an array of known
+values. No backend contract or additional setup is needed.
+
+Verification from `Apt/`: `npm test --prefix client`, `npm run lint --prefix client`
+and `npm run build --prefix client` pass (14 existing client tests). Local Chrome
+review with `npm run dev:listing-demo --prefix server` confirmed direct `1500.50`
+entry; rejection of `-1`, `abc` and `1000.999`; acceptance of blank, `0`, `1000`
+and `1500.50`; selecting all six, individual deselection/mixed state, restoring
+all from mixed, clearing all and keyboard Space activation. Invalid submissions
+were blocked locally with required fields empty. This is component/browser
+evidence; no listing was saved and no shared database or live provider was used.
+Edit-page persistence, physical mobile keyboards and broader-team deployment
+were not reviewed in this change.
+
+## Infinite apartment cards (November 19, 2026)
+
+Browse and search preview now append the next six-item API page when the end
+of the loaded cards approaches the viewport, replacing Previous/Next navigation.
+Input is the current search/filter/sort query; output is the accumulated ordered,
+deduplicated cards. Each changed query starts at page one and resets the list
+scroll. Existing `page` links also start at page one.
+Loading stops at `totalPages` and all-results text
+marks the end. An append failure retains cards and offers Try again. Initial
+failures keep the existing full-page retry. Cancelled or obsolete requests cannot
+replace a newer query. Load more places also supports manual/keyboard loading.
+
+Verification: `npm test --prefix Apt/client` (15 tests),
+`npm run lint --prefix Apt/client`, `npm run build --prefix Apt/client`.
+Deterministic module coverage checks ordered accumulation, overlapping IDs,
+empty pages and unchanged inputs, alongside existing provider-error and
+cancellation tests. Browser scroll behavior and shared deployment have not been
+verified for this change. Offset pagination can miss records if listings change
+between page requests; duplicate IDs are suppressed.
+
+## Full search map (December 1, 2026)
+
+Browse loads all mappable results with the first page of cards. Filters and
+search text apply to both panes. The map caption counts mapped listings against
+the full search total, including when multiple listings share a bubble. List
+scrolling continues to load cards in pages. A pin for a listing beyond the loaded
+cards opens its card directly. Group bubbles open the cards for all their members.
+Select **Show all listings** to return to the paginated list.
+
+The [search contract](../server/README.md#get-apipropertiessearch) describes the
+`includeMap=true` option and compact card fields. For local review, use the
+[integrated search demo](../server/README.md#integrated-search-browser-demo).
+From `Apt/`, run `npm test --prefix client` and `npm test --prefix server`.
+The route regression covers 59 matching listings, a six-card first page, and
+the exclusion of unresolved and invalid coordinates from the map. In an isolated
+Chrome check against Express and disposable MongoDB, 58 of 59 listings were
+mapped before scrolling. Desktop and mobile checks covered off-page pin
+selection, with desktop checks also covering groups, search and append retry.
+The client and server suites, lint and production build passed. Shared deployment
+was outside this verification.
+
+The regular local app on port 5183 now serves the updated client and API. A
+read-only Chrome check against the configured database showed 59 of 61 matching
+listings on the map with six cards loaded and no card scrolling. Selecting a
+12-listing group opened its cards, and scrolling the restored list added cards
+while the map count stayed the same. The mobile Map tab also showed all 59.
+
+## Scroll position on page navigation
+
+Opening a different page through the top navigation resets the document to the
+top on desktop and in the mobile menu. Same-page changes such as Browse filters
+and switching Messages conversations preserve document scroll. Help topic links
+and browser history keep their native scroll behavior.
+
+To verify locally, run the client and navigate from a scrolled Help page to Home
+using the logo, from a scrolled Home page to Help, and from a scrolled Help page
+to Sign In. Each destination should start at the top. These checks passed in
+local Chrome at 1280px and 390px, including a Help topic link and navigating away
+during its smooth scroll. All 17 client tests, lint, and the production build
+passed. Shared deployment remains unverified.
+
+## Posting a listing description
+
+On `/create`, the Description field has guidance about the space, shared or
+included features, the campus commute, extra costs, and flexible dates.
+`CreateListing.jsx` chooses one of five original examples at random when the page
+opens and passes it to `ListingForm.jsx` as the `descriptionExample` prop. The
+selection stays steady while the form is open. The field starts empty and still
+requires the poster’s own description. The examples draw on topics in
+[Penn State’s housing guidance](https://studentaffairs.psu.edu/student-life/housing).
+
+Use the [existing local setup](../README.md#local-development) and open `/create`
+as a subleaser. From `Apt/`, all 17 tests in `npm test --prefix client`, client lint,
+and the production build passed. Isolated Chrome checks verified that all five
+examples fit at 320, 390, 421, 700, and 1280 pixels, along with label and help text associations, stable
+placeholder text while typing and clearing, required-field validation, and
+loading an existing description on Edit Listing. The browser check used synthetic
+responses. Shared deployment remains unverified.

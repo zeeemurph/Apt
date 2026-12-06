@@ -7,15 +7,19 @@ function validPoint(point) {
     && Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180;
 }
 
-function campusDistance(point, reference = CAMPUS_REFERENCE) {
-  if (!validPoint(point) || !validPoint(reference)) return null;
+function distanceInMiles(point, reference) {
   const radians = (degrees) => degrees * Math.PI / 180;
   const dLat = radians(reference.latitude - point.latitude);
   const dLon = radians(reference.longitude - point.longitude);
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(point.latitude))
     * Math.cos(radians(reference.latitude)) * Math.sin(dLon / 2) ** 2;
-  const miles = 3958.7613 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+  return 3958.7613 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+}
+
+function campusDistance(point, reference = CAMPUS_REFERENCE) {
+  if (!validPoint(point) || !validPoint(reference)) return null;
+  const miles = distanceInMiles(point, reference);
   return { miles, method: 'straight_line', reference: { ...reference } };
 }
 
-module.exports = { CAMPUS_REFERENCE, campusDistance, validPoint };
+module.exports = { CAMPUS_REFERENCE, campusDistance, distanceInMiles, validPoint };

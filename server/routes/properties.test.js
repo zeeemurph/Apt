@@ -29,11 +29,14 @@ async function resolveLocation(address) {
     enteredDelayed();
     await new Promise((resolve) => { releaseDelayed = resolve; });
   }
+  if (locationScenario === 'geographic_only') {
+    return resolveGeographicLocation(address, { geocodeAddress: async () => {
+      geoCalls++;
+      return (await fixtureLocation(address)).geocoding;
+    } });
+  }
   geoCalls++;
   if (locationScenario === 'no_evidence') return null;
-  if (locationScenario === 'geographic_only') {
-    return resolveGeographicLocation(address, { geocodeAddress: async () => (await fixtureLocation(address)).geocoding });
-  }
   if (['geographic_amenity', 'geographic_wrong_number'].includes(locationScenario)) {
     const evidence = (await fixtureLocation(address)).geocoding;
     const candidate = { ...evidence.candidates[0], precision: 'amenity', ...(locationScenario === 'geographic_wrong_number' ? { houseNumber: '999999' } : {}) };
@@ -114,6 +117,44 @@ async function request(suffix = '', { auth = token, data, method = 'GET', rechec
 async function seed(overrides = {}) {
   return Apartment.create({ ...baseListing, photos: [fixturePhoto], owner: owner._id, ...overrides });
 }
+
+test('posting caps bedrooms and bathrooms at ten', async () => {
+  for (const [field, value] of [['bedrooms', '11'], ['bathrooms', '10.5']]) {
+    const result = await request('', { method: 'POST', data: { ...baseListing, [field]: value } });
+    assert.equal(result.status, 400);
+    assert.equal(result.body.field, field);
+  }
+  assert.equal(geoCalls, 0);
+  assert.equal(photoUploads, 0);
+  assert.equal(await Apartment.countDocuments(), 0);
+
+  for (const bathrooms of ['9.5', '10']) {
+    const result = await request('', { method: 'POST', data: { ...baseListing, bedrooms: '10', bathrooms } });
+    assert.equal(result.status, 201, JSON.stringify(result.body));
+    assert.equal(result.body.bedrooms, 10);
+    assert.equal(result.body.bathrooms, Number(bathrooms));
+  }
+});
+
+test('posting with a country choice respects the configured U.S. verification scope', async () => {
+  const international = { ...baseListing, address: '123 Example Street, Example City, Canada', countryCode: 'CA' };
+  const rejected = await request('', { method: 'POST', data: international });
+  assert.equal(rejected.status, 422);
+  assert.equal(rejected.body.field, 'countryCode');
+  assert.equal(await Apartment.countDocuments(), 0);
+  assert.equal(geoCalls, 0);
+  assert.equal(photoUploads, 0);
+
+  const unchecked = await request('', { method: 'POST', data: international, verification: 'unchecked' });
+  assert.equal(unchecked.status, 201);
+  assert.equal(unchecked.body.address, international.address);
+  assert.equal(geoCalls, 0);
+
+  const verified = await request('', { method: 'POST', data: { ...baseListing, countryCode: 'US' } });
+  assert.equal(verified.status, 201);
+  assert.equal(verified.body.address, fixtureAddress);
+  assert.equal(geoCalls, 1);
+});
 
 test('false and unset verification settings allow fabricated addresses without provider calls or forged map evidence', async () => {
   locationScenario = 'provider_error';
@@ -228,6 +269,31 @@ test('geographic-only publication persists a listing and reuses its unchanged ad
   assert.equal(geoCalls, 1);
 });
 
+test('incomplete create/edit addresses cannot call the provider, upload photos or change storage; corrected input can save', async () => {
+  locationScenario = 'geographic_only';
+  const incomplete = { ...baseListing, address: '123 Street Name Here' };
+  const rejected = await request('', { method: 'POST', data: incomplete });
+  assert.equal(rejected.status, 422);
+  assert.equal(rejected.body.code, 'address_not_verified');
+  assert.equal(rejected.body.field, 'address');
+  assert.match(rejected.body.error, /street number and street, city, state ZIP code/);
+  assert.equal(geoCalls, 0);
+  assert.equal(photoUploads, 0);
+  assert.equal(await Apartment.countDocuments(), 0);
+  assert.equal((await userModels.subleaser.findById(owner._id)).properties.length, 0);
+
+  const created = await request('', { method: 'POST', data: baseListing });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const before = await Apartment.findById(created.body._id).select('+location +revision').lean();
+  const edit = await request(`/${created.body._id}`, { method: 'PUT', data: incomplete, photos: [photoBytes] });
+  assert.equal(edit.status, 422);
+  assert.equal(edit.body.field, 'address');
+  assert.equal(geoCalls, 1);
+  assert.equal(photoUploads, 1);
+  assert.deepEqual(await Apartment.findById(created.body._id).select('+location +revision').lean(), before);
+  assert.equal((await userModels.subleaser.findById(owner._id)).properties.length, 1);
+});
+
 test('a matching amenity can publish despite a weaker alternative; wrong building numbers cannot upload or save', async () => {
   locationScenario = 'geographic_wrong_number';
   const rejected = await request('', { method: 'POST', data: baseListing });
@@ -265,6 +331,26 @@ test('listing creation persists provider results; search exposes only card and m
   assert.ok((await userModels.subleaser.findById(owner._id)).properties.some((id) => String(id) === created.body._id));
 });
 
+test('new utility choices persist and filter independently while combined legacy choices remain editable', async () => {
+  const legacy = await seed({ utilities: ['gas/heat'] });
+  const legacyEdit = await request(`/${legacy._id}`, { method: 'PUT', data: { ...baseListing, utilities: ['gas/heat'] } });
+  assert.equal(legacyEdit.status, 200, JSON.stringify(legacyEdit.body));
+  assert.deepEqual(legacyEdit.body.utilities, ['gas/heat']);
+
+  const utilities = ['gas', 'heat', 'hot-water', 'cable-tv'];
+  const created = await request('', { method: 'POST', data: { ...baseListing, utilities } });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  assert.deepEqual((await request(`/${created.body._id}`)).body.utilities, utilities);
+
+  const gasOnly = await seed({ utilities: ['gas'] });
+  const gasSearch = await request('/search?utilities=gas');
+  assert.equal(gasSearch.status, 200, JSON.stringify(gasSearch.body));
+  assert.deepEqual(new Set(gasSearch.body.items.map(({ _id }) => _id)), new Set([created.body._id, String(gasOnly._id)]));
+  const heatSearch = await request('/search?utilities=heat,hot-water,cable-tv');
+  assert.equal(heatSearch.status, 200, JSON.stringify(heatSearch.body));
+  assert.deepEqual(heatSearch.body.items.map(({ _id }) => _id), [created.body._id]);
+});
+
 test('legacy records retain cards but their unstructured coordinates are never pins', async () => {
   await Apartment.collection.insertOne({ ...baseListing, owner: owner._id, coordinates: [-77, 40], distanceFromCampus: 5 });
   const { body } = await request('/search');
@@ -293,6 +379,43 @@ test('combined filters, literal query, dates, stable pagination and empty states
   assert.equal((await request('/search?availableFrom=2026-10-01')).body.total, 0);
 });
 
+test('the first page can include locations beyond the card pagination limit', async () => {
+  const coordinates = { latitude: 40.8, longitude: -77.86 };
+  const location = { mapStatus: 'resolved', coordinates };
+  const available = Array.from({ length: 59 }, (_, index) => ({
+    ...baseListing, owner: owner._id, propertyName: `Map fixture ${index + 1}`, pricePerMonth: index + 1,
+    photos: [fixturePhoto, { ...fixturePhoto, publicId: 'second-fixture-photo' }],
+    location: index === 0 ? { mapStatus: 'unresolved' }
+      : index === 1 ? { ...location, coordinates: { ...coordinates, latitude: 100 } } : location,
+  }));
+  available[57].photos = 'legacy photo data';
+  available[57].propertyName = 58;
+  await Apartment.collection.insertMany([...available, { ...baseListing, status: 'taken', location }]);
+
+  const { status, body } = await request('/search?pageSize=6&sort=price_asc&includeMap=true');
+  assert.equal(status, 200);
+  assert.equal(body.items.length, 6);
+  assert.equal(body.items[0].photos.length, 2);
+  assert.equal(body.mapScope, 'all_results');
+  assert.equal(body.total, 59);
+  assert.equal(body.map.total, body.total);
+  assert.deepEqual(body.map.items.map(({ pricePerMonth }) => pricePerMonth), Array.from({ length: 57 }, (_, index) => index + 3));
+  const last = body.map.items.at(-1);
+  assert.deepEqual(body.map.items.at(-2).photos, []);
+  assert.equal(body.map.items.at(-2).name, fixtureAddress);
+  assert.deepEqual(last.coordinates, coordinates);
+  assert.deepEqual(last.photos, [{ url: fixturePhoto.url }]);
+  for (const field of ['location', 'owner', 'leaseOwner', 'description']) assert.equal(last[field], undefined);
+
+  const filtered = (await request('/search?minPrice=58&sort=price_asc&includeMap=true')).body;
+  assert.deepEqual(filtered.map.items.map(({ _id }) => _id), filtered.items.map(({ _id }) => _id));
+  assert.deepEqual((await request('/search?minPrice=60&includeMap=true')).body.map, { items: [], total: 0 });
+  const next = (await request('/search?page=2&pageSize=6&sort=price_asc')).body;
+  assert.equal(next.mapScope, 'current_page');
+  assert.equal(next.map, undefined);
+  assert.equal(next.items[0].pricePerMonth, 7);
+});
+
 test('filter metadata reflects available database records and updates without frontend enums', async () => {
   assert.equal((await request('/filters')).body.ranges, null);
   await seed({ propertyType: 'house', utilities: ['water'], parking: true });
@@ -311,7 +434,7 @@ test('unauthenticated, unauthorized and invalid requests fail before providers r
   assert.equal((await request('', { method: 'POST', auth: viewerToken, data: baseListing })).status, 403);
   assert.equal((await request('', { method: 'POST', data: { ...baseListing, propertyType: 'castle' } })).status, 400);
   assert.equal((await request('', { method: 'POST', data: { ...baseListing, address: {} } })).status, 400);
-  for (const suffix of ['/search?pageSize=1000', '/search?parking=maybe', '/search?q=x&q=y', '/search?sort=bad', '/search?owner=x', '/filters?q=x']) {
+  for (const suffix of ['/search?pageSize=1000', '/search?parking=maybe', '/search?q=x&q=y', '/search?sort=bad', '/search?includeMap=all', '/search?owner=x', '/filters?q=x']) {
     assert.equal((await request(suffix)).status, 400, suffix);
   }
   assert.equal(geoCalls, 0);

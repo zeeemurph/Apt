@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import SearchIcon from './SearchIcon.jsx'
 import { formatPrice, plural } from '../utils/format.js'
+import { canMapListing } from '../utils/searchResults.js'
 
 export default function SearchResultCard({ listing, selected, onSelect, preview = false }) {
   const [imageFailed, setImageFailed] = useState(false)
-  const canMap = listing.mapStatus === 'resolved' && listing.coordinates
+  const canMap = canMapListing(listing)
   const type = listing.propertyType ? listing.propertyType[0].toUpperCase() + listing.propertyType.slice(1) : 'Property'
   const PhotoContainer = preview ? 'div' : Link
   return (

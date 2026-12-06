@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
-const UTILITIES = ['electricity', 'water', 'gas/heat', 'internet', 'trash', 'sewer'];
+// Older listings may still carry the combined gas/heat value.
+const UTILITIES = ['electricity', 'water', 'gas', 'heat', 'internet', 'trash', 'sewer', 'hot-water', 'cable-tv', 'gas/heat'];
 const PROPERTY_TYPES = ['apartment', 'house', 'townhouse', 'condo', 'other'];
 const pointSchema = new mongoose.Schema({
   latitude: { type: Number, required: true, min: -90, max: 90 },
@@ -29,7 +30,7 @@ const locationSchema = new mongoose.Schema({
     default: null,
   },
   geocoding: {
-    status: { type: String, enum: ['single_candidate', 'multiple_candidates', 'no_match', 'provider_error', 'not_configured'] },
+    status: { type: String, enum: ['single_candidate', 'multiple_candidates', 'no_match', 'provider_error', 'not_configured', 'not_requested'] },
     candidates: { type: [candidateSchema], default: [] },
     error: String,
   },

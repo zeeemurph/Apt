@@ -13,7 +13,9 @@ function addressPublicationError(location) {
     status: unavailable ? 503 : 422,
     code: unavailable ? 'address_verification_unavailable' : 'address_not_verified',
     field: 'address',
-    message: setupMissing
+    message: location?.reason === 'address_components_required'
+      ? 'Enter the full address in this format: street number and street, city, state ZIP code. Include the apartment or unit number if applicable.'
+      : setupMissing
       ? "Address couldn't be verified because the site's verification setup is incomplete. Please contact the site administrator."
       : unavailable
       ? "Address couldn't be verified because the verification service is currently unavailable. Please try again later."

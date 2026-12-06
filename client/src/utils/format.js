@@ -1,11 +1,20 @@
 export const UTILITIES = [
   { value: 'electricity', label: 'Electricity' },
   { value: 'water', label: 'Water' },
-  { value: 'gas/heat', label: 'Gas / Heat' },
+  { value: 'gas', label: 'Natural gas' },
+  { value: 'heat', label: 'Heat' },
   { value: 'internet', label: 'Internet' },
   { value: 'trash', label: 'Trash' },
   { value: 'sewer', label: 'Sewer' },
+  { value: 'hot-water', label: 'Hot water' },
+  { value: 'cable-tv', label: 'Cable TV' },
 ]
+
+export const LEGACY_UTILITY = { value: 'gas/heat', label: 'Gas / Heat' }
+
+export const UTILITY_LABELS = Object.fromEntries(
+  [...UTILITIES, LEGACY_UTILITY].map(({ value, label }) => [value, label]),
+)
 
 export function formatPrice(amount) {
   return `$${Number(amount).toLocaleString()}`

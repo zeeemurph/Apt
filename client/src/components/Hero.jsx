@@ -19,7 +19,7 @@ export default function Hero() {
       </div>
       <div className="hero-film-shade" />
       <div className="hero-heading">
-        <h1 id="hero-title">Your next chapter.<br /><span>Your next place.</span></h1>
+        <h1 id="hero-title">Your next chapter.<br /><span>Your new home.</span></h1>
         <p>A summer in Happy Valley. A semester closer to campus.<br />Find a sublet that fits your life.</p>
         <Link className="hero-cta" to="/browse">Find your place <span aria-hidden="true">↗</span></Link>
       </div>

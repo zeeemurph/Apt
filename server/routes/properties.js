@@ -11,6 +11,7 @@ const { addressPublicationError } = require('../utils/listingPublication');
 const { SearchError, searchProperties, filterOptions } = require('../utils/propertySearch');
 
 const MAX_PHOTOS = 10;
+const MAX_ROOM_COUNT = 10;
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -48,7 +49,7 @@ function escapeRegex(text) {
 }
 
 // The form sends the listing details as a JSON string in "data", next to the photo files
-function parseListing(req) {
+function parseListing(req, { addressVerificationEnabled = false } = {}) {
   const data = JSON.parse(req.body.data || '{}');
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new ListingError('Invalid listing details');
   // Reject blank numbers before Mongoose can cast whitespace to zero.
@@ -63,6 +64,11 @@ function parseListing(req) {
     }
   }
   if (typeof data.address !== 'string' || !data.address.trim() || data.address.length > 250) throw new ListingError('Enter an address of up to 250 characters');
+  if (addressVerificationEnabled && data.countryCode !== undefined && data.countryCode !== 'US') {
+    throw new ListingError('Address verification is available for United States addresses only.', {
+      status: 422, code: 'address_country_unsupported', field: 'countryCode',
+    });
+  }
   if (typeof data.description !== 'string') throw new ListingError('Enter a description');
   if (data.propertyName !== undefined && (typeof data.propertyName !== 'string' || data.propertyName.length > 120)) throw new ListingError('Property name must be at most 120 characters');
   if (typeof data.availableFrom !== 'string' || typeof data.availableUntil !== 'string') throw new ListingError('Choose both availability dates');
@@ -156,8 +162,13 @@ function createPropertiesRouter({
       return res.status(403).json({ error: 'Only subleasers can create listings' });
     }
 
-    const apartment = new Apartment({ ...parseListing(req), owner: subleaser._id });
+    const apartment = new Apartment({ ...parseListing(req, { addressVerificationEnabled }), owner: subleaser._id });
     await apartment.validate();
+    for (const field of ['bedrooms', 'bathrooms']) {
+      if (apartment[field] > MAX_ROOM_COUNT) {
+        throw new ListingError(`Enter no more than ${MAX_ROOM_COUNT} ${field}.`, { field });
+      }
+    }
     requirePhotos(req.files.length);
     if (addressVerificationEnabled) {
       apartment.location = await resolveLocation(apartment.address);

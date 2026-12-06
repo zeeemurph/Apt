@@ -34,3 +34,15 @@ test('missing configuration, policy and either provider outage block publication
   }
   assert.equal(addressPublicationError(null).status, 503);
 });
+
+test('incomplete addresses ask for the required format instead of reporting a provider outage', async () => {
+  const location = await resolveGeographicLocation('123 Street Name Here', {
+    geocodeAddress: () => assert.fail('The provider must not be called'),
+  });
+  const error = addressPublicationError(location);
+  assert.equal(error.status, 422);
+  assert.equal(error.code, 'address_not_verified');
+  assert.equal(error.field, 'address');
+  assert.match(error.message, /street number and street, city, state ZIP code/);
+  assert.ok(!error.message.includes('unavailable'));
+});

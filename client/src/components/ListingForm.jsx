@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { UTILITIES, toDateInputValue } from '../utils/format.js'
+import { LEGACY_UTILITY, UTILITIES, toDateInputValue } from '../utils/format.js'
+import { countryOptions, DEFAULT_COUNTRY, formatListingAddress } from '../utils/listingAddress.js'
 
 const MAX_PHOTOS = 10
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024
+const MAX_ROOM_COUNT = 10
+const ADDRESS_FIELDS = ['streetAddress', 'city', 'state', 'postalCode', 'countryCode']
 
 function RequiredLabel({ children }) {
   return <span>{children} <span className="required-marker" aria-hidden="true">*</span></span>
@@ -10,7 +13,13 @@ function RequiredLabel({ children }) {
 
 function initialFields(listing, defaultLeaseOwner) {
   return {
-    address: listing?.address ?? '',
+    ...(listing ? { address: listing.address ?? '' } : {
+      streetAddress: '',
+      city: '',
+      state: '',
+      postalCode: '',
+      countryCode: DEFAULT_COUNTRY,
+    }),
     listingType: listing?.listingType ?? 'entire',
     roommates: listing?.roommates ?? 0,
     bedrooms: listing?.bedrooms ?? '',
@@ -32,7 +41,7 @@ function initialFields(listing, defaultLeaseOwner) {
 }
 
 // Used by both the Create and Edit pages. onSubmit receives the FormData to send.
-function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
+function ListingForm({ listing, defaultLeaseOwner, descriptionExample, submitLabel, onSubmit }) {
   const [fields, setFields] = useState(() => initialFields(listing, defaultLeaseOwner))
   const [existingPhotos, setExistingPhotos] = useState(listing?.photos ?? [])
   const [newPhotos, setNewPhotos] = useState([])
@@ -46,6 +55,9 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
   }, [error])
 
   const photoCount = existingPhotos.length + newPhotos.length
+  const isUSAddress = fields.countryCode === DEFAULT_COUNTRY
+  const selectedUtilityCount = UTILITIES.filter(({ value }) => fields.utilities.includes(value)).length
+  const allUtilitiesSelected = selectedUtilityCount === UTILITIES.length
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target
@@ -54,10 +66,22 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
   }
 
   function toggleUtility(value) {
-    const utilities = fields.utilities.includes(value)
-      ? fields.utilities.filter((u) => u !== value)
-      : [...fields.utilities, value]
-    setFields({ ...fields, utilities })
+    setFields((current) => ({
+      ...current,
+      utilities: current.utilities.includes(value)
+        ? current.utilities.filter((u) => u !== value)
+        : [...current.utilities, value],
+    }))
+  }
+
+  function toggleAllUtilities() {
+    const selected = allUtilitiesSelected ? [] : UTILITIES.map(({ value }) => value)
+    setFields((current) => ({
+      ...current,
+      utilities: current.utilities.includes(LEGACY_UTILITY.value)
+        ? [...selected, LEGACY_UTILITY.value]
+        : selected,
+    }))
   }
 
   function handlePhotosChosen(e) {
@@ -97,6 +121,13 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
     const invalid = controls.filter((control) => !control.validity.valid || missing.includes(control))
     const missingPhotos = photoCount === 0
     setInvalidFields([...invalid.map((control) => control.name), ...(missingPhotos ? ['photos'] : [])])
+    const roomCountExceeded = invalid.some((control) =>
+      (control.name === 'bedrooms' || control.name === 'bathrooms') && control.validity.rangeOverflow,
+    )
+    if (roomCountExceeded) {
+      setError(`Enter no more than ${MAX_ROOM_COUNT} bedrooms or bathrooms.`)
+      return
+    }
     if (invalid.length || missingPhotos) {
       setError(missingPhotos
         ? (missing.length ? 'Please fill in all required fields and add at least one photo.' : 'Please add at least one photo.')
@@ -110,10 +141,21 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
       errorRef.current?.focus()
       return
     }
-    setSaving(true)
+    let data = fields
+    if (!listing) {
+      const { streetAddress, city, state, postalCode, countryCode, ...details } = fields
+      const address = formatListingAddress({ streetAddress, city, state, postalCode, countryCode })
+      if (address.length > 250) {
+        setInvalidFields(ADDRESS_FIELDS)
+        setError('Enter an address of up to 250 characters.')
+        return
+      }
+      data = { ...details, address, countryCode }
+    }
 
+    setSaving(true)
     const formData = new FormData()
-    formData.append('data', JSON.stringify(fields))
+    formData.append('data', JSON.stringify(data))
     formData.append('keepPhotos', JSON.stringify(existingPhotos.map((photo) => photo.publicId)))
     newPhotos.forEach(({ file }) => formData.append('photos', file))
 
@@ -121,7 +163,7 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
       await onSubmit(formData)
     } catch (err) {
       setError(err.message)
-      if (err.field) setInvalidFields([err.field])
+      if (err.field) setInvalidFields(err.field === 'address' && !listing ? ADDRESS_FIELDS : [err.field])
       setSaving(false)
     }
   }
@@ -160,10 +202,50 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
 
       <fieldset>
         <legend>The place</legend>
-        <label>
-          <RequiredLabel>Address</RequiredLabel>
-          <input name="address" value={fields.address} onChange={handleChange} required pattern=".*\S.*" maxLength={250} title="Enter an address, not just spaces" aria-invalid={invalidFields.includes('address') || undefined} />
-        </label>
+        {listing ? (
+          <label>
+            <RequiredLabel>Address</RequiredLabel>
+            <input name="address" value={fields.address} onChange={handleChange} required pattern=".*\S.*" maxLength={250} title="Enter an address, not just spaces" aria-invalid={invalidFields.includes('address') || undefined} />
+          </label>
+        ) : (
+          <>
+            <label>
+              <RequiredLabel>Street address</RequiredLabel>
+              <input name="streetAddress" autoComplete="address-line1" value={fields.streetAddress} onChange={handleChange} required aria-invalid={invalidFields.includes('streetAddress') || undefined} />
+            </label>
+            <div className="form-row">
+              <label>
+                <RequiredLabel>City</RequiredLabel>
+                <input name="city" autoComplete="address-level2" value={fields.city} onChange={handleChange} required aria-invalid={invalidFields.includes('city') || undefined} />
+              </label>
+              <label>
+                {isUSAddress ? <RequiredLabel>State</RequiredLabel> : 'State or province'}
+                <input name="state" autoComplete="address-level1" value={fields.state} onChange={handleChange} required={isUSAddress} aria-invalid={invalidFields.includes('state') || undefined} />
+              </label>
+            </div>
+            <div className="form-row">
+              <label>
+                {isUSAddress ? <RequiredLabel>ZIP code</RequiredLabel> : 'Postal code'}
+                <input
+                  name="postalCode"
+                  autoComplete="postal-code"
+                  value={fields.postalCode}
+                  onChange={handleChange}
+                  required={isUSAddress}
+                  pattern={isUSAddress ? '\\s*[0-9]{5}(-[0-9]{4})?\\s*' : undefined}
+                  title={isUSAddress ? 'Enter a 5-digit ZIP code or ZIP+4' : undefined}
+                  aria-invalid={invalidFields.includes('postalCode') || undefined}
+                />
+              </label>
+              <label>
+                <RequiredLabel>Country</RequiredLabel>
+                <select name="countryCode" autoComplete="country" value={fields.countryCode} onChange={handleChange} required aria-invalid={invalidFields.includes('countryCode') || undefined}>
+                  {countryOptions.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+                </select>
+              </label>
+            </div>
+          </>
+        )}
         <div className="form-row">
           <label>
             Listing type
@@ -182,11 +264,32 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
         <div className="form-row">
           <label>
             <RequiredLabel>Bedrooms</RequiredLabel>
-            <input type="number" name="bedrooms" min="0" value={fields.bedrooms} onChange={handleChange} required aria-invalid={invalidFields.includes('bedrooms') || undefined} />
+            <input
+              type="number"
+              name="bedrooms"
+              min="0"
+              max={listing ? undefined : MAX_ROOM_COUNT}
+              className={!listing && Number(fields.bedrooms) === MAX_ROOM_COUNT ? 'room-count-at-cap' : undefined}
+              value={fields.bedrooms}
+              onChange={handleChange}
+              required
+              aria-invalid={invalidFields.includes('bedrooms') || undefined}
+            />
           </label>
           <label>
             <RequiredLabel>Bathrooms</RequiredLabel>
-            <input type="number" name="bathrooms" min="0" step="0.5" value={fields.bathrooms} onChange={handleChange} required aria-invalid={invalidFields.includes('bathrooms') || undefined} />
+            <input
+              type="number"
+              name="bathrooms"
+              min="0"
+              max={listing ? undefined : MAX_ROOM_COUNT}
+              step="0.5"
+              className={!listing && Number(fields.bathrooms) === MAX_ROOM_COUNT ? 'room-count-at-cap' : undefined}
+              value={fields.bathrooms}
+              onChange={handleChange}
+              required
+              aria-invalid={invalidFields.includes('bathrooms') || undefined}
+            />
           </label>
         </div>
         <div className="form-row">
@@ -226,7 +329,17 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
           </label>
           <label>
             Security deposit ($)
-            <input type="number" name="securityDeposit" min="0" value={fields.securityDeposit} onChange={handleChange} placeholder="Optional" aria-invalid={invalidFields.includes('securityDeposit') || undefined} />
+            <input
+              type="text"
+              inputMode="decimal"
+              name="securityDeposit"
+              pattern="[0-9]+([.][0-9]{1,2})?"
+              title="Enter a nonnegative dollar amount with up to two decimal places, such as 1000 or 1000.50"
+              value={fields.securityDeposit}
+              onChange={handleChange}
+              placeholder="Optional, e.g. 1000.00"
+              aria-invalid={invalidFields.includes('securityDeposit') || undefined}
+            />
           </label>
         </div>
         <div className="form-row">
@@ -250,9 +363,18 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
         <p className="form-hint">The length of the sublease is calculated from these dates.</p>
       </fieldset>
 
-      <fieldset>
-        <legend>Utilities included</legend>
-        <div className="checkbox-grid">
+      <fieldset className="listing-utilities">
+        <legend>Utilities included in rent</legend>
+        <div className="listing-utility-header form-hint">
+          <p>Check each utility covered by the monthly rent.</p>
+          <div className="listing-utility-toolbar">
+            <span className="listing-utility-count" role="status">{selectedUtilityCount} of {UTILITIES.length} selected</span>
+            <button type="button" aria-controls="listing-utility-options" onClick={toggleAllUtilities}>
+              {allUtilitiesSelected ? 'Clear all' : 'Select all'}
+            </button>
+          </div>
+        </div>
+        <div className="checkbox-grid" id="listing-utility-options">
           {UTILITIES.map((utility) => (
             <label key={utility.value} className="checkbox">
               <input
@@ -264,6 +386,20 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
             </label>
           ))}
         </div>
+        {listing?.utilities?.includes(LEGACY_UTILITY.value) && (
+          <>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={fields.utilities.includes(LEGACY_UTILITY.value)}
+                onChange={() => toggleUtility(LEGACY_UTILITY.value)}
+                aria-describedby="legacy-utility-hint"
+              />
+              {LEGACY_UTILITY.label} (previous selection)
+            </label>
+            <p className="form-hint" id="legacy-utility-hint">To update this selection, uncheck it and choose Natural gas, Heat, or both as your lease specifies.</p>
+          </>
+        )}
       </fieldset>
 
       <fieldset>
@@ -278,10 +414,25 @@ function ListingForm({ listing, defaultLeaseOwner, submitLabel, onSubmit }) {
             <input name="managementCompany" value={fields.managementCompany} onChange={handleChange} />
           </label>
         </div>
-        <label>
-          <RequiredLabel>Description</RequiredLabel>
-          <textarea name="description" rows="5" value={fields.description} onChange={handleChange} required aria-invalid={invalidFields.includes('description') || undefined} />
-        </label>
+        <div className="listing-description-field">
+          <label htmlFor="listing-description"><RequiredLabel>Description</RequiredLabel></label>
+          {descriptionExample && (
+            <p className="form-hint" id="listing-description-hint">
+              In a few sentences, describe the space, what’s included or shared, and how you get to campus. Mention any extra costs or flexible dates.
+            </p>
+          )}
+          <textarea
+            id="listing-description"
+            name="description"
+            rows="5"
+            value={fields.description}
+            placeholder={descriptionExample}
+            onChange={handleChange}
+            required
+            aria-describedby={descriptionExample ? 'listing-description-hint' : undefined}
+            aria-invalid={invalidFields.includes('description') || undefined}
+          />
+        </div>
         {listing && (
           <label>
             Status

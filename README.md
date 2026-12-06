@@ -70,6 +70,9 @@ fixtures. It does not connect to the shared database or make live provider calls
 Posting requires the required fields, description, at least one photo, and a
 server-side geographic address match. Geoapify building and amenity candidates
 are checked against the submitted address; postal deliverability is not claimed.
+New listings can have up to 10 bedrooms and 10 bathrooms. The form and create API
+enforce the cap, and the form supports half-bath increments. The server test suite
+checks values at and above the cap.
 See the [backend contract](server/README.md#listing-writes-and-location-meaning),
 [live UI review](docs/address-verification-ui-review-2026-10-21.md), and
 [October 22 demo inputs](docs/listing-demo-inputs-2026-10-22.json). The demo photo

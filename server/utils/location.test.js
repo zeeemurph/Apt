@@ -114,7 +114,7 @@ test('location orchestrator composes both providers and records the applied poli
   assert.ok(result.checkedAt instanceof Date);
 });
 
-test('geographic-only posting accepts a strict building match without invoking postal verification', async () => {
+test('geographic-only posting accepts a building match without invoking postal verification', async () => {
   let calls = 0;
   const result = await resolveGeographicLocation(address, {
     geocodeAddress: () => { calls++; return geo(); },
@@ -123,16 +123,32 @@ test('geographic-only posting accepts a strict building match without invoking p
   assert.equal(calls, 1);
   assert.equal(result.verificationStatus, 'geographic_match');
   assert.equal(result.mapStatus, 'resolved');
-  assert.equal(result.policyId, 'geographic-building-amenity-v2');
+  assert.equal(result.policyId, 'geographic-building-amenity-v3');
   assert.deepEqual(result.postal, { status: 'not_checked' });
+});
+
+test('incomplete posting addresses are unresolved without calling the geographic provider', async () => {
+  for (const input of ['123 Street Name Here', '100 Synthetic Street, Example City, PA',
+    '100 Synthetic Street, PA 00000', 'Example City, PA 00000', '']) {
+    const result = await resolveGeographicLocation(input, {
+      geocodeAddress: () => assert.fail('Incomplete addresses must not call the provider'),
+    });
+    assert.equal(result.reason, 'address_components_required');
+    assert.deepEqual(result.geocoding, { status: 'not_requested', candidates: [], error: null });
+    assert.equal(result.mapStatus, 'unresolved');
+    assert.equal(result.verificationStatus, 'unresolved');
+    assert.equal(result.coordinates, null);
+    assert.equal(result.selectedCandidateIndex, null);
+    assert.deepEqual(result.postal, { status: 'not_checked' });
+  }
 });
 
 test('geographic-only posting rejects no match, ambiguity, coarse, partial and weak matches', async () => {
   for (const results of [[], [candidate, { ...candidate, lon: -77.87 }],
     ...['street', 'city'].map((result_type) => [{ ...candidate, result_type }]),
-    ...[{ confidence: 0.99, confidence_building_level: 1, match_type: 'full_match' },
-      { confidence: 1, confidence_building_level: 0.99, match_type: 'full_match' },
-      { confidence: 1, confidence_building_level: 1, match_type: 'inner_part' },
+    ...[{ confidence: 0.5, confidence_building_level: 0, match_type: 'full_match' },
+      { confidence: 0, confidence_building_level: 1, match_type: 'full_match' },
+      { confidence: 1, confidence_building_level: 1, match_type: 'match_by_street' },
       { confidence: 1 }].map((rank) => [{ ...candidate, rank }]),
   ]) {
     const result = await resolveGeographicLocation(address, { geocodeAddress: () => geo({ results }) });

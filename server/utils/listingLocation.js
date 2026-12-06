@@ -2,7 +2,7 @@ const { geocode } = require('./geocoding');
 const { verifyPostal } = require('./postalVerification');
 const { campusDistance, validPoint } = require('./campusDistance');
 
-const { geographicPostingPolicy, assessGeographicLocation } = require('./geographicAcceptance');
+const { geographicPostingPolicy, requestedComponents, assessGeographicLocation } = require('./geographicAcceptance');
 
 function configuredPolicy(env = process.env) {
   const names = ['GEO_MIN_CONFIDENCE', 'GEO_MIN_BUILDING_CONFIDENCE'];
@@ -48,7 +48,11 @@ async function resolveListingLocation(address, { geocodeAddress = geocode, verif
 }
 
 async function resolveGeographicLocation(address, { geocodeAddress = geocode, policy = geographicPostingPolicy } = {}) {
-  const geocoding = await geocodeAddress(address);
+  // The posting policy already requires these components. Check before making a
+  // provider request so incomplete input cannot turn into a misleading outage.
+  const geocoding = requestedComponents(address)
+    ? await geocodeAddress(address)
+    : { status: 'not_requested', candidates: [], error: null };
   const postal = { status: 'not_checked' };
   const assessment = assessGeographicLocation(address, geocoding, policy);
   return {

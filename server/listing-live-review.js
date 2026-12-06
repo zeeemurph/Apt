@@ -18,10 +18,9 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 const { userModels } = require('./models/User');
 const { createPropertiesRouter } = require('./routes/properties');
 const { geocode } = require('./utils/geocoding');
-const { resolveGeographicLocation, geographicPostingPolicy } = require('./utils/listingLocation');
+const { resolveGeographicLocation } = require('./utils/listingLocation');
 
 const reviewRoot = path.join(__dirname, '.listing-review.local');
-const strictPolicy = geographicPostingPolicy;
 let database, server;
 async function config() {
   return dotenv.parse(await fs.readFile(path.join(__dirname, '.env')));
@@ -69,7 +68,6 @@ async function main() {
       // Reload only provider credentials per request so a locally added key takes effect.
       const env = await config();
       const result = await resolveGeographicLocation(address, {
-        policy: strictPolicy,
         geocodeAddress: (input) => geocode(input, { apiKey: env.GEOAPIFY_API_KEY || '' }),
       });
       // Scores/status only: no raw addresses, provider URLs, keys or personal messages.
@@ -96,7 +94,7 @@ async function main() {
   app.get('/{*path}', async (req, res) => {
     const html = await fs.readFile(path.join(clientDist, 'index.html'), 'utf8');
     const verificationLabel = addressVerificationEnabled
-      ? 'Live Geoapify check · Building or amenity · Exact address components, both scores 1.0 · Postal deliverability not checked'
+      ? 'Live Geoapify check · Building or amenity matching · Postal deliverability not checked'
       : 'Address verification off · New addresses have no map pin';
     res.type('html').send(html.replace('<body>', `<body><aside style="padding:12px;background:#fff3cd;color:#432b00;text-align:center">${verificationLabel} · ${sharedDatabase ? 'TEAM DATABASE' : 'Persistent local database'}</aside>`));
   });

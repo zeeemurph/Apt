@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import SearchIcon from './SearchIcon.jsx'
+import { UTILITY_LABELS } from '../utils/format.js'
 
-const labels = { apartment: 'Apartment', house: 'House', townhouse: 'Townhouse', condo: 'Condo', other: 'Other', entire: 'Entire place', room: 'Private room', yes: 'Yes', no: 'No', partially: 'Partially', 'in-unit': 'In unit', 'in-building': 'In building', none: 'None', 'gas/heat': 'Gas / heat' }
+const labels = { apartment: 'Apartment', house: 'House', townhouse: 'Townhouse', condo: 'Condo', other: 'Other', entire: 'Entire place', room: 'Private room', yes: 'Yes', no: 'No', partially: 'Partially', 'in-unit': 'In unit', 'in-building': 'In building', none: 'None', ...UTILITY_LABELS }
 const title = (value) => labels[value] ?? value[0].toUpperCase() + value.slice(1)
 export default function SearchFilters({ params, filters, onChange, onClear }) {
   const [expanded, setExpanded] = useState(false)

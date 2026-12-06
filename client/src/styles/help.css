@@ -34,6 +34,16 @@
 .help-faq summary { cursor: pointer; padding: 18px 20px; color: #153c63; font-weight: 600; }
 .help-faq summary:hover { background: #f6f9fc; border-radius: 8px; }
 .help-faq p { padding: 0 20px 20px; }
+@media (prefers-reduced-motion: no-preference) {
+  .help-faq::details-content {
+    display: grid;
+    grid-template-rows: minmax(0, 0fr);
+    overflow: clip;
+    /* Keep the answer visible until the closing slide finishes. */
+    transition: grid-template-rows 240ms ease, content-visibility 240ms allow-discrete;
+  }
+  .help-faq[open]::details-content { grid-template-rows: minmax(0, 1fr); }
+}
 .help-tip-grid { gap: 28px; }
 .help-tip-grid article { padding-top: 16px; border-top: 2px solid #dce7f0; }
 .help-question { margin: 24px 0; padding: 24px; background: #f6f9fc; border-radius: 10px; }

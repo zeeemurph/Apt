@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../context/auth.js'
 import { useApi } from '../hooks/useApi.js'
-import { UTILITIES, formatDate, formatPrice } from '../utils/format.js'
+import { UTILITY_LABELS, formatDate, formatPrice } from '../utils/format.js'
 import ListingChat from '../components/ListingChat.jsx'
 import '../styles/listings.css'
 
@@ -47,7 +47,9 @@ function Property() {
   const addressLine = listing.address.split(',')[0].trim()
   const legacyName = addressLine.match(/^([^\d]+?)\s+\d+\S*\s+/)?.[1]
   const title = listing.propertyName?.trim() || legacyName || addressLine
-  const utilities = UTILITIES.filter((u) => listing.utilities?.includes(u.value)).map((u) => u.label)
+  const utilities = Object.keys(UTILITY_LABELS)
+    .filter((value) => listing.utilities?.includes(value))
+    .map((value) => UTILITY_LABELS[value])
 
   const details = [
     ['Type', listing.listingType === 'room' ? 'Private room in a shared apartment' : 'Entire apartment'],

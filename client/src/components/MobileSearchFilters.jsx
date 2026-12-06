@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import SearchIcon from './SearchIcon.jsx'
+import { UTILITY_LABELS } from '../utils/format.js'
 
 const filterKeys = ['propertyType', 'listingType', 'minPrice', 'maxPrice', 'minBedrooms', 'minBathrooms', 'maxDistance', 'furnished', 'laundry', 'utilities', 'parking', 'petsAllowed', 'availableFrom', 'availableUntil']
-const labels = { apartment: 'Apartment', house: 'House', townhouse: 'Townhouse', condo: 'Condo', other: 'Other', entire: 'Entire place', room: 'Private room', yes: 'Yes', no: 'No', partially: 'Partially', 'in-unit': 'In unit', 'in-building': 'In building', none: 'None', 'gas/heat': 'Gas / heat' }
+const labels = { apartment: 'Apartment', house: 'House', townhouse: 'Townhouse', condo: 'Condo', other: 'Other', entire: 'Entire place', room: 'Private room', yes: 'Yes', no: 'No', partially: 'Partially', 'in-unit': 'In unit', 'in-building': 'In building', none: 'None', ...UTILITY_LABELS }
 const title = (value) => labels[value] ?? value[0].toUpperCase() + value.slice(1)
 const headings = { propertyType: 'Property type', listingType: 'Looking for', maxPrice: 'Monthly budget', all: 'Filters and sorting' }
 

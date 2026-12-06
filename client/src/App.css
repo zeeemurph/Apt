@@ -1,6 +1,6 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { scroll-padding-top: calc(var(--site-header-height, 88px) + 16px); }
-body { background: #fff; color: #172c42; font-size: 14px; line-height: 1.5; }
+body { color: #172c42; font-size: 14px; line-height: 1.5; }
 button, input, select, textarea { font: inherit; }
 button, select { cursor: pointer; }
 a { color: #14478a; }
@@ -10,14 +10,14 @@ h1, h2, h3 { color: #153c63; line-height: 1.2; }
 h1 { font-size: clamp(28px, 3vw, 38px); font-weight: 650; letter-spacing: -1px; }
 h2 { font-size: 25px; font-weight: 650; letter-spacing: -.5px; }
 h3 { font-size: 18px; font-weight: 650; }
-.app-shell { min-height: 100svh; display: flex; flex-direction: column; }
+.app-shell { max-width: 1920px; margin: 0 auto; min-height: 100svh; display: flex; flex-direction: column; }
 .page-transition { flex: 1; min-width: 0; animation: page-enter 240ms cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes page-enter {
  from { opacity: 0; transform: translateY(6px); }
  to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .page-transition { animation: none; } }
-.navbar { position: sticky; top: 0; z-index: 30; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 40px; background: #14478a; color: #fff; }
+.navbar { position: sticky; top: 0; z-index: 30; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 40px; background: var(--site-header-background); color: #fff; }
 .navbar-logo { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-size: 20px; font-weight: 700; }
 .navbar-brand-mark { width: 44px; height: 44px; object-fit: contain; border-radius: 7px; }
 .navbar-links { display: flex; gap: 24px; align-items: center; }
@@ -80,10 +80,10 @@ h3 { font-size: 18px; font-weight: 650; }
 .app-shell .listing-page h1, .app-shell .profile h1 { font-size: 34px; font-weight: 650; color: #153c63; }
 .app-shell .listing-form { gap: 24px; }
 .app-shell .listing-form fieldset { min-width: 0; padding: 24px; border: 1px solid #dce4eb; border-radius: 10px; background: #fff; }
-.app-shell .listing-form legend { font-size: 16px; color: #264660; padding: 0 8px; margin: 0; }
-.app-shell .listing-form label { color: #264660; font-size: 12px; gap: 7px; }
-.app-shell .listing-form input:not([type=checkbox]):not([type=file]), .app-shell .listing-form select, .app-shell .listing-form textarea { width: 100%; min-width: 0; border-color: #cdd8e2; color: #172c42; font-size: 14px; background: #fff; }
-.app-shell .form-hint { font-size: 12px; color: #637889; }
+.app-shell .listing-form legend { color: #264660; padding: 0 8px; margin: 0; }
+.app-shell .listing-form label { color: #264660; }
+.app-shell .listing-form input:not([type=checkbox]):not([type=file]), .app-shell .listing-form select, .app-shell .listing-form textarea { width: 100%; min-width: 0; border-color: #cdd8e2; color: #172c42; background: #fff; }
+.app-shell .listing-form input[type=number].room-count-at-cap { color: #666; }
 .app-shell .property-dates, .app-shell .profile-header { background: #f6f9fc; border: 1px solid #dce4eb; border-radius: 10px; padding: 24px; }
 .app-shell .property-section { border: 1px solid #dce4eb; border-radius: 10px; padding: 24px; }
 .app-shell .property-section h2, .app-shell .profile-properties h2 { font-size: 21px; color: #153c63; }
@@ -101,10 +101,10 @@ h3 { font-size: 18px; font-weight: 650; }
  .landing { padding: 0 16px; } .hero { margin-inline: -16px; height: 520px; } .hero-heading { padding: 35px 24px 70px; } .hero h1 { font-size: clamp(38px, 7vw, 50px); letter-spacing: -1.3px; } .hero-heading > p { font-size: 13px; margin: 20px 0; }
  .search-bar { flex-wrap: wrap; } .search-bar-input { flex-basis: 100%; } .search-bar-button { width: 100%; } .guide-grid { grid-template-columns: 1fr; gap: 12px; } .guide-grid article { padding: 22px; } h2 { font-size: 23px; } .landing-post { flex-direction: column; align-items: flex-start; padding: 24px; }
  .site-footer { padding: 16px; flex-wrap: wrap; gap: 12px; } .site-footer img { width: 90px; height: 90px; } .site-footer p { flex: 1; min-width: 150px; font-size: 12px; } .site-footer > a { margin: 0 0 8px 102px; }
- .app-shell .listing-page, .app-shell .profile { padding: 28px 16px; } .app-shell .listing-page h1, .app-shell .profile h1 { font-size: 28px; overflow-wrap: anywhere; } .app-shell .listing-form fieldset, .app-shell .property-section { padding: 18px; } .app-shell .form-row { grid-template-columns: 1fr; } .app-shell .property-header, .app-shell .profile-properties-header { flex-wrap: wrap; } .app-shell .profile-header { padding: 20px; gap: 15px; } .app-shell .profile-avatar { width: 54px; height: 54px; } .auth { padding: 25px; margin: 30px auto; }
+ .app-shell .listing-page, .app-shell .profile { padding: 28px 16px; } .app-shell .listing-page h1, .app-shell .profile h1 { font-size: 28px; overflow-wrap: anywhere; } .app-shell .listing-form fieldset, .app-shell .property-section { padding: 18px; } .app-shell .property-header, .app-shell .profile-properties-header { flex-wrap: wrap; } .app-shell .profile-header { padding: 20px; gap: 15px; } .app-shell .profile-avatar { width: 54px; height: 54px; } .auth { padding: 25px; margin: 30px auto; }
 }
 
-body:has(.landing) #root { max-width: none; }
+.app-shell:has(.landing) { max-width: none; }
 
 /* Approved compact phone navigation. Desktop navigation retains its layout. */
 @media (max-width: 700px) {
@@ -112,7 +112,7 @@ body:has(.landing) #root { max-width: none; }
  .navbar-logo { min-width: 0; font-size: 15px; }
  .navbar-brand-mark { width: 36px; height: 36px; border-radius: 6px; }
  .navbar-menu-toggle { display: flex; align-items: center; justify-content: center; flex: 0 0 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; color: #fff; background: transparent; }
- .navbar-links { display: none; position: absolute; top: 100%; left: 0; right: 0; padding: 8px 16px 16px; background: #14478a; box-shadow: 0 8px 14px #153c6320; }
+ .navbar-links { display: none; position: absolute; top: 100%; left: 0; right: 0; padding: 8px 16px 16px; background: var(--site-header-background); box-shadow: 0 8px 14px #153c6320; }
  .navbar-links-open { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
  .navbar-links a, .navbar-links .linkButton { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; border-radius: 6px; font-size: 15px; }
  .navbar-links .profile-icon { width: auto; height: auto; justify-content: flex-start; gap: 10px; }

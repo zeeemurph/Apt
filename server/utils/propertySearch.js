@@ -9,7 +9,7 @@ const categorical = {
 const sortOrders = { newest: { createdAt: -1, _id: -1 }, price_asc: { pricePerMonth: 1, _id: 1 }, price_desc: { pricePerMonth: -1, _id: 1 }, distance_asc: { sortDistance: 1, _id: 1 } };
 
 function parseSearch(query) {
-  const allowed = new Set(['q', ...Object.keys(categorical), 'parking', 'petsAllowed', 'minPrice', 'maxPrice', 'minBedrooms', 'minBathrooms', 'maxDistance', 'availableFrom', 'availableUntil', 'page', 'pageSize', 'sort']);
+  const allowed = new Set(['q', ...Object.keys(categorical), 'parking', 'petsAllowed', 'minPrice', 'maxPrice', 'minBedrooms', 'minBathrooms', 'maxDistance', 'availableFrom', 'availableUntil', 'page', 'pageSize', 'sort', 'includeMap']);
   for (const [key, value] of Object.entries(query)) {
     if (!allowed.has(key) || typeof value !== 'string' || value.length > 250) throw new SearchError(`Invalid search parameter: ${key}`);
   }
@@ -67,40 +67,60 @@ function parseSearch(query) {
   if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1) throw new SearchError('Invalid pagination');
   const sort = sortOrders[query.sort ?? 'newest'];
   if (!Object.hasOwn(sortOrders, query.sort ?? 'newest')) throw new SearchError('Invalid sort');
-  return { match, page, pageSize, sort };
+  if (query.includeMap !== undefined && query.includeMap !== 'true') throw new SearchError('Invalid includeMap');
+  return { match, page, pageSize, sort, includeMap: query.includeMap === 'true' };
 }
 
-function searchProjection() {
+function searchProjection({ compact = false } = {}) {
+  const photos = { $cond: [{ $isArray: '$photos' }, '$photos', []] };
+  const hasName = { $and: [{ $eq: [{ $type: '$propertyName' }, 'string'] }, { $ne: ['$propertyName', ''] }] };
   return {
-    _id: 1, address: 1, propertyType: { $ifNull: ['$propertyType', null] },
-    name: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$propertyName', ''] } }, 0] }, '$propertyName', '$address'] },
-    listingType: 1, pricePerMonth: 1, bedrooms: 1, bathrooms: 1,
-    availableFrom: 1, availableUntil: 1, utilities: 1, parking: 1,
-    petsAllowed: 1, furnished: 1, laundry: 1,
-    photos: { $map: { input: { $ifNull: ['$photos', []] }, as: 'photo', in: { url: '$$photo.url' } } },
+    _id: 1, propertyType: { $ifNull: ['$propertyType', null] },
+    name: { $cond: [hasName, '$propertyName', '$address'] },
+    listingType: 1, pricePerMonth: 1, bedrooms: 1, bathrooms: 1, parking: 1,
+    ...(!compact && {
+      address: 1, availableFrom: 1, availableUntil: 1, utilities: 1, petsAllowed: 1, furnished: 1, laundry: 1,
+      verificationStatus: { $ifNull: ['$location.verificationStatus', 'unresolved'] },
+    }),
+    photos: { $map: { input: compact ? { $slice: [photos, 1] } : photos, as: 'photo', in: { url: '$$photo.url' } } },
     mapStatus: { $ifNull: ['$location.mapStatus', 'unresolved'] },
-    verificationStatus: { $ifNull: ['$location.verificationStatus', 'unresolved'] },
     coordinates: { $cond: [{ $eq: ['$location.mapStatus', 'resolved'] }, '$location.coordinates', null] },
     distance: { $cond: [{ $eq: ['$location.mapStatus', 'resolved'] }, '$location.distance', null] },
   };
 }
 
 async function searchProperties(query) {
-  const { match, page, pageSize, sort } = parseSearch(query);
+  const { match, page, pageSize, sort, includeMap } = parseSearch(query);
+  const sortStages = [
+    ...(query.sort === 'distance_asc' ? [{ $set: { sortDistance: { $cond: [
+      { $eq: ['$location.mapStatus', 'resolved'] }, { $ifNull: ['$location.distance.miles', Number.MAX_VALUE] }, Number.MAX_VALUE,
+    ] } } }] : []),
+    { $sort: sort },
+  ];
   const [result] = await Apartment.aggregate([
     { $match: match },
     { $facet: {
       items: [
-        ...(query.sort === 'distance_asc' ? [{ $set: { sortDistance: { $cond: [
-          { $eq: ['$location.mapStatus', 'resolved'] }, { $ifNull: ['$location.distance.miles', Number.MAX_VALUE] }, Number.MAX_VALUE,
-        ] } } }] : []),
-        { $sort: sort }, { $skip: (page - 1) * pageSize }, { $limit: pageSize }, { $project: searchProjection() },
+        ...sortStages, { $skip: (page - 1) * pageSize }, { $limit: pageSize }, { $project: searchProjection() },
       ],
       count: [{ $count: 'total' }],
+      ...(includeMap && { map: [
+        { $match: {
+          'location.mapStatus': 'resolved',
+          'location.coordinates.latitude': { $gte: -90, $lte: 90 },
+          'location.coordinates.longitude': { $gte: -180, $lte: 180 },
+        } },
+        ...sortStages,
+        { $project: searchProjection({ compact: true }) },
+      ] }),
     } },
   ]);
   const total = result.count[0]?.total ?? 0;
-  return { items: result.items, total, page, pageSize, totalPages: Math.ceil(total / pageSize), mapScope: 'current_page' };
+  return {
+    items: result.items, total, page, pageSize, totalPages: Math.ceil(total / pageSize),
+    mapScope: includeMap ? 'all_results' : 'current_page',
+    ...(includeMap && { map: { items: result.map, total } }),
+  };
 }
 
 async function filterOptions() {
